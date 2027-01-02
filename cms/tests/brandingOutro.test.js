@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import sharp from 'sharp'
 import { getFfmpegPath, probeMediaDuration } from '../lib/aiVideo.js'
+import { isSafePublicHttpsMediaUrl, publicJob, resolveBrandingPhotoBuffer } from '../lib/aiVideoHttp.js'
 import {
   DEFAULT_BRANDING_CTA_TEXT,
   DEFAULT_SPOKEN_CTA_TEXT,
@@ -185,4 +186,119 @@ test('finalize duration overrun warning calculation reports actual post-outro du
   assert.equal(res.exceedingTargets.length, 1)
   assert.equal(res.exceedingTargets[0].target, 'threads')
   assert.equal(res.exceedingTargets[0].overBySeconds, 4.2)
+})
+
+test('resolveBrandingPhotoBuffer falls back to publicMediaAssetUrl when downloadAvatarMedia fails and logs errors explicitly', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'aheadterra-bphoto-'))
+  try {
+    const outPath = path.join(dir, 'branding-photo.bin')
+    const sampleBytes = await sharp({
+      create: { width: 120, height: 80, channels: 4, background: { r: 30, g: 64, b: 175, alpha: 1 } },
+    }).png().toBuffer()
+
+    const doc = {
+      id: '6b38dcfb29ce2a49f97d9412',
+      _objectKey: 'd52e3da2-2b89-4002-a601-accae18ae27b',
+      filename: 'branding.png',
+      url: '', // intentionally empty to prove fallback works even without doc.url
+    }
+
+    const warnings = []
+    const errors = []
+    const mockLogger = {
+      warn: (...args) => warnings.push(args),
+      error: (...args) => errors.push(args),
+    }
+
+    let fallbackUrlSeen = ''
+    const buf = await resolveBrandingPhotoBuffer({
+      bPhotoDoc: doc,
+      bPhotoId: doc.id,
+      jobId: 'job-1',
+      outputPath: outPath,
+      services: {
+        downloadAvatarMedia: async () => {
+          throw new Error('R2 head failed')
+        },
+        downloadUrl: async (url, target) => {
+          fallbackUrlSeen = url
+          await writeFile(target, sampleBytes)
+        },
+      },
+      logger: mockLogger,
+    })
+
+    assert.equal(fallbackUrlSeen, 'https://media.aheadterra.com/aheadterra/media/public/d52e3da2-2b89-4002-a601-accae18ae27b/branding.png')
+    assert.ok(Buffer.isBuffer(buf) && buf.equals(sampleBytes))
+    assert.equal(warnings.length, 1)
+    assert.equal(errors.length, 0)
+
+    // Missing photo / both paths failing logs error and returns null (no avatar/stock substitution)
+    const missingWarnings = []
+    const missingErrors = []
+    const failedBuf = await resolveBrandingPhotoBuffer({
+      bPhotoDoc: doc,
+      bPhotoId: doc.id,
+      jobId: 'job-2',
+      outputPath: path.join(dir, 'branding-fail.bin'),
+      services: {
+        downloadAvatarMedia: async () => { throw new Error('R2 unavailable') },
+        downloadUrl: async () => { throw new Error('HTTP 404') },
+      },
+      logger: {
+        warn: (...args) => missingWarnings.push(args),
+        error: (...args) => missingErrors.push(args),
+      },
+    })
+    assert.equal(failedBuf, null)
+    assert.equal(missingWarnings.length, 1)
+    assert.equal(missingErrors.length, 1)
+
+    // publicJob exposes outputDurationSec safely
+    const pub = publicJob({
+      id: 'job-3',
+      title: 'Test',
+      videoFormat: 'short',
+      videoMode: 'face-free-scenes',
+      durationSeconds: 22,
+      outputDurationSec: 26.13,
+      scenes: [],
+    })
+    assert.equal(pub.outputDurationSec, 26.13)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('isSafePublicHttpsMediaUrl enforces HTTPS and blocks localhost, private IPv4/IPv6, credentials, and malformed URLs', () => {
+  // Valid public HTTPS
+  assert.equal(isSafePublicHttpsMediaUrl('https://media.aheadterra.com/aheadterra/media/public/abc/photo.png'), true)
+  assert.equal(isSafePublicHttpsMediaUrl('https://cdn.example.org/img.jpg'), true)
+
+  // Reject HTTP & non-HTTPS protocols
+  assert.equal(isSafePublicHttpsMediaUrl('http://media.aheadterra.com/photo.png'), false)
+  assert.equal(isSafePublicHttpsMediaUrl('file:///etc/passwd'), false)
+  assert.equal(isSafePublicHttpsMediaUrl('data:image/png;base64,AAAA'), false)
+
+  // Reject localhost & .local / .internal
+  assert.equal(isSafePublicHttpsMediaUrl('https://localhost/photo.png'), false)
+  assert.equal(isSafePublicHttpsMediaUrl('https://sub.localhost/photo.png'), false)
+  assert.equal(isSafePublicHttpsMediaUrl('https://printer.local/photo.png'), false)
+  assert.equal(isSafePublicHttpsMediaUrl('https://metadata.internal/photo.png'), false)
+
+  // Reject private/reserved IPv4
+  for (const ip of ['127.0.0.1', '10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.1.10', '169.254.169.254', '0.0.0.0', '100.64.0.1', '224.0.0.1']) {
+    assert.equal(isSafePublicHttpsMediaUrl(`https://${ip}/photo.png`), false, `Expected ${ip} rejected`)
+  }
+
+  // Reject private/loopback/IPv4-mapped IPv6
+  for (const ip6 of ['[::1]', '[::]', '[fc00::1]', '[fd12::1]', '[fe80::1]', '[ff02::1]', '[::ffff:127.0.0.1]', '[::ffff:10.0.0.1]', '[::ffff:192.168.1.1]', '[::ffff:169.254.169.254]', '[::ffff:7f00:1]']) {
+    assert.equal(isSafePublicHttpsMediaUrl(`https://${ip6}/photo.png`), false, `Expected ${ip6} rejected`)
+  }
+
+  // Reject credentials, private R2, and malformed URLs
+  assert.equal(isSafePublicHttpsMediaUrl('https://user:pass@media.aheadterra.com/photo.png'), false)
+  assert.equal(isSafePublicHttpsMediaUrl('https://account.r2.cloudflarestorage.com/bucket/key'), false)
+  assert.equal(isSafePublicHttpsMediaUrl('not-a-url'), false)
+  assert.equal(isSafePublicHttpsMediaUrl(''), false)
 })

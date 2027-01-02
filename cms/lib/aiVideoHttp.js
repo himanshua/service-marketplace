@@ -661,6 +661,7 @@ export function publicJob(job) {
     backgroundMusicLabel: String(bgm?.altText || bgm?.filename || ''),
     backgroundMusicVolume: typeof job.backgroundMusicVolume === 'number' ? job.backgroundMusicVolume : 0.1,
     durationSeconds: job.durationSeconds,
+    outputDurationSec: Number(job.outputDurationSec || 0),
     languageKind: job.languageKind || '',
     voiceConfig: sanitizeJobVoiceConfig(job.voiceConfig),
     avatarId: String(avatar?.id || job.avatar || ''),
@@ -2613,6 +2614,160 @@ export function resolvePublicMediaR2Key(media, bucket = process.env.R2_BUCKET ||
     : collectionPrefix
   const objectKey = String(media._objectKey || '').trim().replace(/^\/+|\/+$/g, '')
   return objectKey ? `${docPrefix}/${objectKey}/${filename}` : `${docPrefix}/${filename}`
+}
+
+function parseIpv4Octets(ip) {
+  const parts = String(ip || '').trim().split('.')
+  if (parts.length !== 4) return null
+  const nums = []
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null
+    const n = Number(part)
+    if (!Number.isInteger(n) || n < 0 || n > 255) return null
+    nums.push(n)
+  }
+  return nums
+}
+
+function isNonPublicIpv4(ip) {
+  const o = parseIpv4Octets(ip)
+  if (!o) return true
+  const [a, b, c] = o
+  if (a === 0) return true                          // 0.0.0.0/8
+  if (a === 10) return true                         // 10.0.0.0/8
+  if (a === 100 && b >= 64 && b <= 127) return true // 100.64.0.0/10 CGNAT
+  if (a === 127) return true                        // 127.0.0.0/8 loopback
+  if (a === 169 && b === 254) return true           // 169.254.0.0/16 link-local / metadata
+  if (a === 172 && b >= 16 && b <= 31) return true  // 172.16.0.0/12
+  if (a === 192 && b === 0 && c === 0) return true  // 192.0.0.0/24
+  if (a === 192 && b === 0 && c === 2) return true  // 192.0.2.0/24 TEST-NET-1
+  if (a === 192 && b === 168) return true           // 192.168.0.0/16
+  if (a === 198 && (b === 18 || b === 19)) return true // 198.18.0.0/15
+  if (a === 198 && b === 51 && c === 100) return true  // 198.51.100.0/24 TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true   // 203.0.113.0/24 TEST-NET-3
+  if (a >= 224) return true                         // 224.0.0.0/4 multicast + 240.0.0.0/4 reserved
+  return false
+}
+
+function isNonPublicIpv6(rawIp) {
+  const ip = String(rawIp || '').trim().toLowerCase().replace(/^\[|\]$/g, '')
+  if (!ip) return true
+  if (ip === '::' || ip === '::1') return true
+  const v4Dotted = ip.match(/^(?:0{1,4}:){0,4}(?:0{1,4}:)?ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/)
+    || ip.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/)
+  if (v4Dotted) return isNonPublicIpv4(v4Dotted[1])
+  const v4Hex = ip.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)
+  if (v4Hex) {
+    const hi = parseInt(v4Hex[1], 16)
+    const lo = parseInt(v4Hex[2], 16)
+    return isNonPublicIpv4(`${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`)
+  }
+  const firstGroup = ip.split(':').filter(Boolean)[0] || ''
+  if (/^f[cd][0-9a-f]{0,2}$/.test(firstGroup)) return true // fc00::/7 ULA
+  if (/^fe[89ab][0-9a-f]?$/.test(firstGroup)) return true  // fe80::/10 link-local
+  if (/^ff[0-9a-f]{0,2}$/.test(firstGroup)) return true    // ff00::/8 multicast
+  if (/^2001:0?db8(?::|$)/.test(ip)) return true           // 2001:db8::/32 documentation
+  const expandedCheck = ip.replace(/:/g, '')
+  if (/^0+$/.test(expandedCheck) || /^0+1$/.test(expandedCheck)) return true
+  return false
+}
+
+export function isSafePublicHttpsMediaUrl(rawUrl) {
+  const input = String(rawUrl || '').trim()
+  if (!input) return false
+  let parsed
+  try {
+    parsed = new URL(input)
+  } catch {
+    return false
+  }
+  if (parsed.protocol !== 'https:') return false
+  if (parsed.username || parsed.password) return false
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '')
+  if (!host) return false
+  if (isPrivateR2Url(input)) return false
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
+    return false
+  }
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+    return !isNonPublicIpv4(host)
+  }
+  if (host.includes(':')) {
+    return !isNonPublicIpv6(host)
+  }
+  return true
+}
+
+export async function resolveBrandingPhotoBuffer({
+  bPhotoDoc,
+  bPhotoId = '',
+  jobId = '',
+  outputPath,
+  env = process.env,
+  services = {},
+  logger = console,
+}) {
+  if (!bPhotoDoc) {
+    logger?.warn?.('[ai-video] branding photo document not found', { jobId, brandingPhotoId: bPhotoId })
+    return null
+  }
+  const sanitizeCandidate = (u) => {
+    const clean = String(u || '').trim()
+    if (!clean) return ''
+    if (isPrivateR2Url(clean)) return clean // Authenticated R2 S3 client handles private R2 endpoints
+    return isSafePublicHttpsMediaUrl(clean) ? clean : ''
+  }
+  const safePrimaryDoc = {
+    ...bPhotoDoc,
+    url: sanitizeCandidate(bPhotoDoc.url),
+    thumbnailURL: sanitizeCandidate(bPhotoDoc.thumbnailURL),
+    ...(bPhotoDoc.sizes && typeof bPhotoDoc.sizes === 'object' ? {
+      sizes: {
+        ...bPhotoDoc.sizes,
+        ...(bPhotoDoc.sizes.card ? { card: { ...bPhotoDoc.sizes.card, url: sanitizeCandidate(bPhotoDoc.sizes.card.url) } } : {}),
+      },
+    } : {}),
+  }
+  const runDownloadAvatar = services?.downloadAvatarMedia || downloadAvatarMedia
+  const runDownloadUrl = services?.downloadUrl || downloadUrl
+  try {
+    await runDownloadAvatar(safePrimaryDoc, outputPath, env, services)
+    const buf = await readFile(outputPath)
+    if (buf && buf.length > 0) return buf
+    throw new Error('Downloaded branding photo file was empty.')
+  } catch (primaryErr) {
+    const publicUrl = publicMediaAssetUrl(bPhotoDoc)
+    logger?.warn?.('[ai-video] branding photo primary download failed; trying public media URL fallback', {
+      jobId,
+      brandingPhotoId: bPhotoId || String(bPhotoDoc?.id || ''),
+      hasObjectKey: Boolean(bPhotoDoc?._objectKey),
+      hasFilename: Boolean(bPhotoDoc?.filename),
+      publicUrl: publicUrl || '',
+      error: String(primaryErr?.message || primaryErr),
+    })
+    if (!isSafePublicHttpsMediaUrl(publicUrl)) {
+      logger?.error?.('[ai-video] branding photo fallback URL rejected (must be safe public HTTPS)', {
+        jobId,
+        brandingPhotoId: bPhotoId || String(bPhotoDoc?.id || ''),
+        publicUrl: publicUrl || '',
+      })
+      return null
+    }
+    try {
+      await runDownloadUrl(publicUrl, outputPath)
+      const fallbackBuf = await readFile(outputPath)
+      if (fallbackBuf && fallbackBuf.length > 0) return fallbackBuf
+      throw new Error('Fallback branding photo download returned empty file.')
+    } catch (fallbackErr) {
+      logger?.error?.('[ai-video] branding photo fallback download failed', {
+        jobId,
+        brandingPhotoId: bPhotoId || String(bPhotoDoc?.id || ''),
+        publicUrl,
+        error: String(fallbackErr?.message || fallbackErr),
+      })
+      return null
+    }
+  }
 }
 
 export async function downloadAvatarMedia(avatar, outputPath, env = process.env, services = {}) {
@@ -7402,16 +7557,23 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           if (bPhotoId) {
             const bPhotoDoc = typeof job.brandingPhoto === 'object'
               ? job.brandingPhoto
-              : await payload.findByID({ collection: 'public-media', id: bPhotoId, depth: 0, overrideAccess: true }).catch(() => null)
-            if (bPhotoDoc?.url) {
-              try {
-                const photoPath = path.join(directory, 'branding-photo.bin')
-                await downloadAvatarMedia(bPhotoDoc, photoPath, env, syncServices)
-                brandingPhotoBuffer = await readFile(photoPath)
-              } catch {
-                brandingPhotoBuffer = null
-              }
-            }
+              : await payload.findByID({ collection: 'public-media', id: bPhotoId, depth: 0, overrideAccess: true }).catch((lookupErr) => {
+                console.error('[ai-video] branding photo lookup failed', {
+                  jobId: job.id,
+                  brandingPhotoId: bPhotoId,
+                  error: String(lookupErr?.message || lookupErr),
+                })
+                return null
+              })
+            const photoPath = path.join(directory, 'branding-photo.bin')
+            brandingPhotoBuffer = await resolveBrandingPhotoBuffer({
+              bPhotoDoc,
+              bPhotoId,
+              jobId: job.id,
+              outputPath: photoPath,
+              env,
+              services: syncServices,
+            })
           }
           const runOutro = syncServices.appendBrandedOutroAndCta || appendBrandedOutroAndCta
           const mainDur = await (syncServices.probeMediaDuration || probeMediaDuration)(output).catch(() => Number(job.combinedAudioDurationSec || job.durationSeconds || 0))
