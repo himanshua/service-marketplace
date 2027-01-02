@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import sharp from 'sharp'
 import { getFfmpegPath, probeMediaDuration } from '../lib/aiVideo.js'
-import { isSafePublicHttpsMediaUrl, publicJob, resolveBrandingPhotoBuffer } from '../lib/aiVideoHttp.js'
+import { isSafePublicHttpsMediaUrl, loadBrandingPhotoDocument, publicJob, resolveBrandingPhotoBuffer } from '../lib/aiVideoHttp.js'
 import {
   DEFAULT_BRANDING_CTA_TEXT,
   DEFAULT_SPOKEN_CTA_TEXT,
@@ -301,4 +301,67 @@ test('isSafePublicHttpsMediaUrl enforces HTTPS and blocks localhost, private IPv
   assert.equal(isSafePublicHttpsMediaUrl('https://account.r2.cloudflarestorage.com/bucket/key'), false)
   assert.equal(isSafePublicHttpsMediaUrl('not-a-url'), false)
   assert.equal(isSafePublicHttpsMediaUrl(''), false)
+})
+
+test('partial brandingPhoto relationship fetches full public-media doc and renders into branded outro; outputDurationSec exists in schema', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'aheadterra-partial-bphoto-'))
+  try {
+    const sampleBytes = await sharp({
+      create: { width: 320, height: 240, channels: 4, background: { r: 217, g: 119, b: 6, alpha: 1 } },
+    }).png().toBuffer()
+
+    const fullDoc = {
+      id: '6b38dcfb29ce2a49f97d9412',
+      _objectKey: 'd52e3da2-2b89-4002-a601-accae18ae27b',
+      filename: 'real-branding.png',
+      url: 'https://media.aheadterra.com/aheadterra/media/public/d52e3da2-2b89-4002-a601-accae18ae27b/real-branding.png',
+    }
+
+    let findByIdCalls = 0
+    const mockPayload = {
+      findByID: async ({ collection, id }) => {
+        findByIdCalls += 1
+        assert.equal(collection, 'public-media')
+        assert.equal(id, fullDoc.id)
+        return fullDoc
+      },
+    }
+
+    // Partial stub object (missing _objectKey, filename, url) MUST trigger payload.findByID
+    const loaded = await loadBrandingPhotoDocument({
+      payload: mockPayload,
+      brandingPhoto: { id: fullDoc.id },
+      bPhotoId: fullDoc.id,
+      jobId: 'job-partial',
+    })
+    assert.equal(findByIdCalls, 1)
+    assert.equal(loaded.filename, 'real-branding.png')
+
+    const buf = await resolveBrandingPhotoBuffer({
+      bPhotoDoc: loaded,
+      bPhotoId: fullDoc.id,
+      jobId: 'job-partial',
+      outputPath: path.join(dir, 'photo.bin'),
+      services: {
+        downloadAvatarMedia: async () => { throw new Error('force fallback') },
+        downloadUrl: async (_url, target) => { await writeFile(target, sampleBytes) },
+      },
+      logger: { warn: () => {}, error: () => {} },
+    })
+    assert.ok(Buffer.isBuffer(buf) && buf.length > 0)
+
+    const outroPath = path.join(dir, 'outro-with-photo.png')
+    const outroRes = await createBrandedOutroPng(outroPath, {
+      spec: { width: 1080, height: 1920 },
+      publishTargets: ['download-mp4'],
+      photoBuffer: buf,
+    })
+    assert.equal(outroRes.hasPhoto, true)
+
+    // Schema check: outputDurationSec is defined as read-only number (min 0) in AiVideoJobs.ts
+    const schemaSrc = await readFile(new URL('../collections/AiVideoJobs.ts', import.meta.url), 'utf8')
+    assert.match(schemaSrc, /\{\s*name:\s*'outputDurationSec',\s*type:\s*'number',\s*min:\s*0,\s*admin:\s*\{\s*readOnly:\s*true\s*\}\s*\}/)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

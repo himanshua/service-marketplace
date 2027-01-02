@@ -2698,6 +2698,40 @@ export function isSafePublicHttpsMediaUrl(rawUrl) {
   return true
 }
 
+export function hasUsableMediaFields(doc) {
+  if (!doc || typeof doc !== 'object') return false
+  return Boolean(
+    String(doc._objectKey || '').trim()
+    || String(doc.filename || '').trim()
+    || String(doc.url || '').trim(),
+  )
+}
+
+export async function loadBrandingPhotoDocument({
+  payload,
+  brandingPhoto,
+  bPhotoId = '',
+  jobId = '',
+  logger = console,
+}) {
+  if (hasUsableMediaFields(brandingPhoto)) return brandingPhoto
+  const id = String(bPhotoId || normalizeRelationshipId(brandingPhoto) || '').trim()
+  if (!id) return null
+  return payload.findByID({
+    collection: 'public-media',
+    id,
+    depth: 0,
+    overrideAccess: true,
+  }).catch((lookupErr) => {
+    logger?.error?.('[ai-video] branding photo lookup failed', {
+      jobId,
+      brandingPhotoId: id,
+      error: String(lookupErr?.message || lookupErr),
+    })
+    return null
+  })
+}
+
 export async function resolveBrandingPhotoBuffer({
   bPhotoDoc,
   bPhotoId = '',
@@ -7555,16 +7589,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           let brandingPhotoBuffer = null
           const bPhotoId = normalizeRelationshipId(job.brandingPhoto)
           if (bPhotoId) {
-            const bPhotoDoc = typeof job.brandingPhoto === 'object'
-              ? job.brandingPhoto
-              : await payload.findByID({ collection: 'public-media', id: bPhotoId, depth: 0, overrideAccess: true }).catch((lookupErr) => {
-                console.error('[ai-video] branding photo lookup failed', {
-                  jobId: job.id,
-                  brandingPhotoId: bPhotoId,
-                  error: String(lookupErr?.message || lookupErr),
-                })
-                return null
-              })
+            const bPhotoDoc = await loadBrandingPhotoDocument({
+              payload,
+              brandingPhoto: job.brandingPhoto,
+              bPhotoId,
+              jobId: job.id,
+            })
             const photoPath = path.join(directory, 'branding-photo.bin')
             brandingPhotoBuffer = await resolveBrandingPhotoBuffer({
               bPhotoDoc,
