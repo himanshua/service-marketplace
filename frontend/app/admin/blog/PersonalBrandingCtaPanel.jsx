@@ -27,9 +27,12 @@ export default function PersonalBrandingCtaPanel({
   onSaveSettings,
   onUploadPhoto,
   onRemovePhoto,
+  onUploadLandscapePhoto,
+  onRemoveLandscapePhoto,
   previewTargets = [],
 }) {
   const fileRef = useRef(null)
+  const landscapeFileRef = useRef(null)
   const [previewAspect, setPreviewAspect] = useState('9:16')
   const [showPreview, setShowPreview] = useState(false)
 
@@ -42,10 +45,12 @@ export default function PersonalBrandingCtaPanel({
     defaultCtaText: DEFAULT_UI_BRANDING_CTA_TEXT,
     spokenCtaText: DEFAULT_UI_SPOKEN_CTA_TEXT,
     brandingPhoto: null,
+    brandingPhotoLandscape: null,
   }
 
   const [draft, setDraft] = useState(value)
   const photo = value.brandingPhoto || null
+  const landscapePhoto = value.brandingPhotoLandscape || null
   const isShortPreview = previewAspect === '9:16'
   const socialLine = resolvePreviewSocialCta(previewTargets)
 
@@ -131,13 +136,67 @@ export default function PersonalBrandingCtaPanel({
       />
       <div className="blog-video-settings-actions" style={{ marginBottom: 10 }}>
         <button type="button" disabled={Boolean(working)} onClick={() => fileRef.current?.click()}>
-          {photo ? 'Replace branding photo' : 'Upload branding photo'}
+          {photo ? 'Replace portrait photo' : 'Upload portrait photo (9:16)'}
         </button>
         {photo ? (
           <button type="button" disabled={Boolean(working)} onClick={onRemovePhoto}>
             Remove
           </button>
         ) : null}
+      </div>
+
+      <div style={{ marginBottom: 10, paddingTop: 8, borderTop: '1px solid rgba(148,163,184,0.35)' }}>
+        <small style={{ display: 'block', fontWeight: 700, marginBottom: 4 }}>
+          Landscape Branding Photo (16:9 Long Videos — Optional)
+        </small>
+        {landscapePhoto ? (
+          <div style={{ marginBottom: 6 }}>
+            <div
+              style={{
+                width: '100%',
+                height: 110,
+                borderRadius: 10,
+                background: '#0f172a',
+                border: '1px solid rgba(253,230,138,0.45)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                padding: 4,
+              }}
+            >
+              <img
+                src={landscapePhoto.thumbnailUrl || landscapePhoto.url}
+                alt={landscapePhoto.altText || 'Landscape Branding Photo'}
+                style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', width: 'auto', height: 'auto' }}
+              />
+            </div>
+            <small style={{ display: 'block', marginTop: 4 }}>{landscapePhoto.altText || landscapePhoto.filename}</small>
+          </div>
+        ) : (
+          <p className="blog-video-avatar-empty" style={{ marginBottom: 6 }}>
+            No landscape photo saved. Long 16:9 outro will use your portrait photo with blurred background.
+          </p>
+        )}
+        <input
+          ref={landscapeFileRef}
+          className="blog-video-avatar-input"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={onUploadLandscapePhoto}
+          disabled={Boolean(working)}
+          aria-label="Upload Landscape Branding Photo"
+        />
+        <div className="blog-video-settings-actions">
+          <button type="button" disabled={Boolean(working)} onClick={() => landscapeFileRef.current?.click()}>
+            {landscapePhoto ? 'Replace landscape photo' : 'Upload landscape photo (16:9)'}
+          </button>
+          {landscapePhoto ? (
+            <button type="button" disabled={Boolean(working)} onClick={onRemoveLandscapePhoto}>
+              Remove
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, marginBottom: 6 }}>
@@ -237,6 +296,7 @@ export default function PersonalBrandingCtaPanel({
           <div
             data-testid="branding-outro-preview"
             style={{
+              position: 'relative',
               background: 'linear-gradient(135deg, #0b132b 0%, #1c2541 55%, #0f172a 100%)',
               border: '2px solid rgba(253,230,138,0.55)',
               borderRadius: 12,
@@ -244,8 +304,8 @@ export default function PersonalBrandingCtaPanel({
               color: '#fff',
               display: 'flex',
               flexDirection: isShortPreview ? 'column' : 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
+              alignItems: isShortPreview ? 'center' : 'center',
+              justifyContent: isShortPreview ? 'flex-end' : 'center',
               gap: 10,
               textAlign: 'center',
               aspectRatio: isShortPreview ? '9 / 16' : '16 / 9',
@@ -254,29 +314,55 @@ export default function PersonalBrandingCtaPanel({
               overflow: 'hidden',
             }}
           >
-            {photo ? (
+            {isShortPreview && photo ? (
+              <img
+                src={photo.thumbnailUrl || photo.url}
+                alt="Short outro background preview"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
+              />
+            ) : null}
+            {!isShortPreview && landscapePhoto ? (
+              <img
+                src={landscapePhoto.thumbnailUrl || landscapePhoto.url}
+                alt="Long outro background preview"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', zIndex: 0 }}
+              />
+            ) : null}
+            {!isShortPreview && !landscapePhoto && photo ? (
+              <img
+                src={photo.thumbnailUrl || photo.url}
+                alt="Long outro blurred background preview"
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(8px) brightness(0.5)', transform: 'scale(1.08)', zIndex: 0 }}
+              />
+            ) : null}
+            {(isShortPreview && photo) || (!isShortPreview && landscapePhoto) ? (
+              <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, rgba(8,14,32,0) 35%, rgba(8,14,32,0.85) 100%)', zIndex: 1 }} />
+            ) : null}
+            {!isShortPreview && !landscapePhoto && photo ? (
               <div
                 style={{
-                  width: isShortPreview ? 96 : 90,
-                  height: isShortPreview ? 96 : 90,
+                  position: 'relative',
+                  zIndex: 2,
+                  width: 90,
+                  height: 120,
                   borderRadius: 10,
                   border: '2px solid rgba(253,230,138,0.75)',
                   background: '#0f172a',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: 4,
+                  padding: 3,
                   flexShrink: 0,
                 }}
               >
                 <img
                   src={photo.thumbnailUrl || photo.url}
-                  alt="Outro photo preview"
+                  alt="Outro portrait fallback preview"
                   style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                 />
               </div>
             ) : null}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 10 }}>
+            <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 10 }}>
               <strong style={{ color: '#fde68a', letterSpacing: 1 }}>AHEADTERRA</strong>
               <strong style={{ fontSize: 11 }}>Personalized Kundali Consultation</strong>
               <span style={{ color: '#e2e8f0' }}>{String(draft.defaultCtaText || DEFAULT_UI_BRANDING_CTA_TEXT).slice(0, 140)}</span>

@@ -365,3 +365,135 @@ test('partial brandingPhoto relationship fetches full public-media doc and rende
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test('createBrandedOutroPng covers 9:16 (1080x1920) and 16:9 (1280x720) edge-to-edge for portrait and landscape photos without stretching', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'aheadterra-fullscreen-outro-'))
+  try {
+    // Distinct bright orange portrait (400x600) and emerald landscape (900x400) synthetic photos
+    const portraitPhoto = await sharp({
+      create: { width: 400, height: 600, channels: 4, background: { r: 220, g: 110, b: 20, alpha: 1 } },
+    }).png().toBuffer()
+    const landscapePhoto = await sharp({
+      create: { width: 900, height: 400, channels: 4, background: { r: 20, g: 165, b: 105, alpha: 1 } },
+    }).png().toBuffer()
+
+    // 1. Portrait photo in 9:16 (1080x1920): top-left edge pixel MUST be orange photo (not dark navy)
+    const pShort = path.join(dir, 'portrait-9x16.png')
+    const pShortRes = await createBrandedOutroPng(pShort, {
+      spec: { width: 1080, height: 1920 },
+      publishTargets: ['youtube', 'instagram-reels'],
+      photoBuffer: portraitPhoto,
+    })
+    assert.equal(pShortRes.hasPhoto, true)
+    assert.equal(pShortRes.fitMode, 'cover')
+    const pShortMeta = await sharp(pShort).metadata()
+    assert.equal(pShortMeta.width, 1080)
+    assert.equal(pShortMeta.height, 1920)
+    const pShortCorner = await sharp(pShort).extract({ left: 10, top: 10, width: 1, height: 1 }).raw().toBuffer()
+    assert.ok(pShortCorner[0] > 180 && pShortCorner[2] < 60, `Expected orange edge pixel, got RGB(${pShortCorner[0]},${pShortCorner[1]},${pShortCorner[2]})`)
+
+    // 2. Portrait photo in 16:9 (1280x720): blurred edge-to-edge photo bg + uncropped portrait on left
+    const pLong = path.join(dir, 'portrait-16x9.png')
+    const pLongRes = await createBrandedOutroPng(pLong, {
+      spec: { width: 1280, height: 720 },
+      publishTargets: ['youtube'],
+      photoBuffer: portraitPhoto,
+    })
+    assert.equal(pLongRes.fitMode, 'cover')
+    assert.equal(pLongRes.layout, 'cover-blur-portrait')
+    const pLongMeta = await sharp(pLong).metadata()
+    assert.equal(pLongMeta.width, 1280)
+    assert.equal(pLongMeta.height, 720)
+    const pLongCorner = await sharp(pLong).extract({ left: 10, top: 10, width: 1, height: 1 }).raw().toBuffer()
+    assert.ok(pLongCorner[0] > 80 && pLongCorner[2] < 40, `Expected darkened orange edge pixel in 16:9, got RGB(${pLongCorner[0]},${pLongCorner[1]},${pLongCorner[2]})`)
+
+    // 3. Landscape photo in 9:16 (1080x1920) & 16:9 (1280x720): edge pixel MUST be emerald photo
+    const lShort = path.join(dir, 'landscape-9x16.png')
+    await createBrandedOutroPng(lShort, {
+      spec: { width: 1080, height: 1920 },
+      publishTargets: ['instagram-reels'],
+      photoBuffer: landscapePhoto,
+    })
+    const lShortCorner = await sharp(lShort).extract({ left: 10, top: 10, width: 1, height: 1 }).raw().toBuffer()
+    assert.ok(lShortCorner[1] > 130 && lShortCorner[0] < 60, `Expected green edge pixel in 9:16, got RGB(${lShortCorner[0]},${lShortCorner[1]},${lShortCorner[2]})`)
+
+    const lLong = path.join(dir, 'landscape-16x9.png')
+    await createBrandedOutroPng(lLong, {
+      spec: { width: 1280, height: 720 },
+      publishTargets: ['youtube'],
+      photoBuffer: landscapePhoto,
+    })
+    const lLongCorner = await sharp(lLong).extract({ left: 10, top: 10, width: 1, height: 1 }).raw().toBuffer()
+    assert.ok(lLongCorner[1] > 60 && lLongCorner[0] < 40, `Expected darkened green edge pixel in 16:9, got RGB(${lLongCorner[0]},${lLongCorner[1]},${lLongCorner[2]})`)
+
+    // 4. Fallback without photo uses clean gradient (no personalAvatar/stock substitution)
+    const noPhoto = path.join(dir, 'no-photo.png')
+    const noPhotoRes = await createBrandedOutroPng(noPhoto, {
+      spec: { width: 1280, height: 720 },
+      publishTargets: ['youtube'],
+    })
+    assert.equal(noPhotoRes.hasPhoto, false)
+    assert.equal(noPhotoRes.fitMode, 'fallback')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Long 16:9 uses dedicated landscape photo edge-to-edge when provided, and falls back to blurred bg + uncropped portrait when absent', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'aheadterra-landscape-bphoto-'))
+  try {
+    const portraitPhoto = await sharp({
+      create: { width: 400, height: 600, channels: 4, background: { r: 220, g: 110, b: 20, alpha: 1 } },
+    }).png().toBuffer()
+    const landscapePhoto = await sharp({
+      create: { width: 1280, height: 720, channels: 4, background: { r: 20, g: 120, b: 210, alpha: 1 } },
+    }).png().toBuffer()
+
+    // Dedicated landscape photo provided -> full-cover using landscapePhotoBuffer
+    const withLandscape = path.join(dir, 'long-with-landscape.png')
+    const r1 = await createBrandedOutroPng(withLandscape, {
+      spec: { width: 1280, height: 720 },
+      publishTargets: ['youtube'],
+      photoBuffer: portraitPhoto,
+      landscapePhotoBuffer: landscapePhoto,
+    })
+    assert.equal(r1.hasPhoto, true)
+    assert.equal(r1.photoSourceUsed, 'landscape')
+    assert.equal(r1.layout, 'full-cover')
+    const topLeftBlue = await sharp(withLandscape).extract({ left: 10, top: 10, width: 1, height: 1 }).raw().toBuffer()
+    assert.ok(topLeftBlue[2] > 180 && topLeftBlue[0] < 60, `Expected blue landscape photo edge, got RGB(${topLeftBlue[0]},${topLeftBlue[1]},${topLeftBlue[2]})`)
+
+    // Landscape photo absent -> blurred bg + uncropped portrait fallback
+    const withoutLandscape = path.join(dir, 'long-fallback-portrait.png')
+    const r2 = await createBrandedOutroPng(withoutLandscape, {
+      spec: { width: 1280, height: 720 },
+      publishTargets: ['youtube'],
+      photoBuffer: portraitPhoto,
+      landscapePhotoBuffer: null,
+    })
+    assert.equal(r2.hasPhoto, true)
+    assert.equal(r2.photoSourceUsed, 'portrait')
+    assert.equal(r2.layout, 'cover-blur-portrait')
+
+    // Short 9:16 ALWAYS uses portrait photo even if landscape photo is also present
+    const shortRes = await createBrandedOutroPng(path.join(dir, 'short-prefers-portrait.png'), {
+      spec: { width: 1080, height: 1920 },
+      publishTargets: ['instagram-reels'],
+      photoBuffer: portraitPhoto,
+      landscapePhotoBuffer: landscapePhoto,
+    })
+    assert.equal(shortRes.photoSourceUsed, 'portrait')
+    assert.equal(shortRes.layout, 'full-cover')
+
+    // normalizeBrandingCtaSettings exposes both photo IDs independently without personalAvatar fallback
+    const norm = normalizeBrandingCtaSettings({
+      personalAvatar: { id: 'avatar-99', url: 'https://media.aheadterra.com/avatar.jpg' },
+      brandingPhoto: { id: 'portrait-1', url: 'https://media.aheadterra.com/p.png' },
+      brandingPhotoLandscape: { id: 'landscape-1', url: 'https://media.aheadterra.com/l.png' },
+    })
+    assert.equal(norm.brandingPhotoId, 'portrait-1')
+    assert.equal(norm.brandingPhotoLandscapeId, 'landscape-1')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})

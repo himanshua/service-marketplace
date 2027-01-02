@@ -1328,6 +1328,53 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
     }
   }
 
+  const uploadLandscapeBrandingPhoto = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+    const validation = validatePublicMediaImageSize(file)
+    if (!allowedTypes.has(file.type) || validation) {
+      setError(validation || 'Choose a JPG, PNG or WebP landscape branding photo.')
+      event.target.value = ''
+      return
+    }
+    setWorking('Upload Landscape Branding Photo')
+    setError('')
+    setStatus('')
+    try {
+      const uploaded = await uploadPublicMedia({
+        file,
+        altText: `Landscape Branding Photo - ${file.name}`,
+        siteKey: 'aheadterra',
+        token: token(),
+      })
+      if (!uploaded.ok || !uploaded.doc?.id) throw new Error(normalizeEditorError(uploaded.error, 'Landscape branding photo upload failed.'))
+      const saved = await request({ action: 'save-branding-cta', brandingPhotoLandscapeId: String(uploaded.doc.id) })
+      setBrandingCtaSettings(saved.settings?.brandingCta || null)
+      setStatus('Landscape Branding photo uploaded and saved.')
+    } catch (uploadError) {
+      setError(uploadError.message)
+    } finally {
+      setWorking('')
+      event.target.value = ''
+    }
+  }
+
+  const removeLandscapeBrandingPhoto = async () => {
+    setWorking('Remove Landscape Branding Photo')
+    setError('')
+    setStatus('')
+    try {
+      const saved = await request({ action: 'save-branding-cta', brandingPhotoLandscapeId: '' })
+      setBrandingCtaSettings(saved.settings?.brandingCta || null)
+      setStatus('Landscape Branding photo removed.')
+    } catch (removeError) {
+      setError(removeError.message)
+    } finally {
+      setWorking('')
+    }
+  }
+
   const formatSceneSourceLabel = (provider) => {
     const key = String(provider || '').toLowerCase()
     if (key === 'nasa') return 'NASA'
@@ -2329,6 +2376,8 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
               onSaveSettings={saveBrandingCtaSettings}
               onUploadPhoto={uploadBrandingPhoto}
               onRemovePhoto={removeBrandingPhoto}
+              onUploadLandscapePhoto={uploadLandscapeBrandingPhoto}
+              onRemoveLandscapePhoto={removeLandscapeBrandingPhoto}
               previewTargets={active?.publishTargets || []}
             />
             <h2>Create New Video</h2>

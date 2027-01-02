@@ -57,6 +57,12 @@ export const AiVideoJobs: CollectionConfig = {
       relationTo: 'public-media',
       filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
     },
+    {
+      name: 'brandingPhotoLandscape',
+      type: 'relationship',
+      relationTo: 'public-media',
+      filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
+    },
     { name: 'publishTargets', type: 'json' },
     { name: 'otherPlatformLabel', type: 'text', maxLength: 120 },
     {

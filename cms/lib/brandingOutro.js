@@ -62,6 +62,11 @@ export function normalizeBrandingCtaSettings(raw = {}) {
     : null
   const brandingPhotoId = String(photoRel?.id || (typeof src.brandingPhoto === 'string' ? src.brandingPhoto : '') || '').trim()
   const brandingPhotoUrl = String(photoRel?.url || src.brandingPhotoUrl || '').trim()
+  const landscapeRel = src.brandingPhotoLandscape && typeof src.brandingPhotoLandscape === 'object'
+    ? src.brandingPhotoLandscape
+    : null
+  const brandingPhotoLandscapeId = String(landscapeRel?.id || (typeof src.brandingPhotoLandscape === 'string' ? src.brandingPhotoLandscape : '') || '').trim()
+  const brandingPhotoLandscapeUrl = String(landscapeRel?.url || src.brandingPhotoLandscapeUrl || '').trim()
   return {
     enabled: src.enabled !== false,
     includeSpokenCta: src.includeSpokenCta !== false,
@@ -72,6 +77,8 @@ export function normalizeBrandingCtaSettings(raw = {}) {
     spokenCtaText,
     brandingPhotoId,
     brandingPhotoUrl,
+    brandingPhotoLandscapeId,
+    brandingPhotoLandscapeUrl,
   }
 }
 
@@ -178,21 +185,27 @@ export async function createOnScreenCtaCardPng(outputPath, {
 }
 
 /**
- * Generates a full-screen 9:16 (1080x1920) or 16:9 (1920x1080) branded outro PNG.
- * Uses fit: 'contain' so the uploaded photo is NEVER stretched or cropped.
+ * Generates a full-screen 9:16 (e.g. 1080x1920) or 16:9 (e.g. 1280x720 / 1920x1080)
+ * branded outro PNG. When photoBuffer is provided, it covers the entire frame
+ * edge-to-edge using fit: 'cover' with sharp.strategy.attention (never stretching)
+ * and places legible CTA text over a smooth dark bottom scrim.
  */
 export async function createBrandedOutroPng(outputPath, {
   spec = {},
   ctaText = DEFAULT_BRANDING_CTA_TEXT,
   publishTargets = [],
   photoBuffer = null,
+  landscapePhotoBuffer = null,
 } = {}) {
-  const width = Number(spec?.width || 1080)
-  const height = Number(spec?.height || 1920)
+  const width = Math.max(320, Math.round(Number(spec?.width || 1080)))
+  const height = Math.max(240, Math.round(Number(spec?.height || 1920)))
   const isShort = height > width
   const socialLine = resolveSocialCtaLine(publishTargets)
 
-  const bgSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  // Scale typography cleanly across 1080x1920, 1280x720, and 1920x1080
+  const scale = isShort ? width / 1080 : height / 720
+
+  const fallbackBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0B132B"/>
@@ -201,145 +214,200 @@ export async function createBrandedOutroPng(outputPath, {
     </linearGradient>
   </defs>
   <rect width="${width}" height="${height}" fill="url(#bg)"/>
-  <rect x="28" y="28" width="${width - 56}" height="${height - 56}" rx="32" fill="none" stroke="rgba(253,230,138,0.42)" stroke-width="3"/>
+  <rect x="${Math.round(28 * scale)}" y="${Math.round(28 * scale)}" width="${width - Math.round(56 * scale)}" height="${height - Math.round(56 * scale)}" rx="${Math.round(28 * scale)}" fill="none" stroke="rgba(253,230,138,0.42)" stroke-width="${Math.max(2, Math.round(3 * scale))}"/>
 </svg>`
 
-  const composites = []
-
-  // Prepare photo box with strict fit:'contain' (zero stretch, zero unintended cropping)
-  const photoBoxW = isShort ? 620 : 540
-  const photoBoxH = isShort ? 620 : 620
-  const photoBoxLeft = isShort ? Math.round((width - photoBoxW) / 2) : 110
-  const photoBoxTop = isShort ? 210 : Math.round((height - photoBoxH) / 2)
-
+  let baseBuffer = Buffer.from(fallbackBgSvg)
   let hasPhoto = false
-  if (photoBuffer && photoBuffer.length > 0) {
+  let useSideBySide = false
+  let photoSourceUsed = 'none'
+  const hasLandscape = Boolean(landscapePhotoBuffer && landscapePhotoBuffer.length > 0)
+  const hasPortrait = Boolean(photoBuffer && photoBuffer.length > 0)
+
+  if (!isShort && hasLandscape) {
+    // Long 16:9 with dedicated landscape photo: full edge-to-edge cover, preserving aspect ratio.
     try {
-      const innerPad = 16
-      const fitted = await sharp(photoBuffer)
+      baseBuffer = await sharp(landscapePhotoBuffer)
         .rotate()
-        .resize({
-          width: photoBoxW - innerPad * 2,
-          height: photoBoxH - innerPad * 2,
-          fit: 'contain',
-          background: { r: 15, g: 23, b: 42, alpha: 1 },
-        })
+        .resize({ width, height, fit: 'cover', position: sharp.strategy.attention })
         .png()
         .toBuffer()
-      const frameSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${photoBoxW}" height="${photoBoxH}" viewBox="0 0 ${photoBoxW} ${photoBoxH}">
-  <rect x="0" y="0" width="${photoBoxW}" height="${photoBoxH}" rx="28" fill="#0F172A" stroke="rgba(253,230,138,0.75)" stroke-width="4"/>
-</svg>`
-      const framed = await sharp(Buffer.from(frameSvg))
-        .composite([{ input: fitted, left: innerPad, top: innerPad }])
-        .png()
-        .toBuffer()
-      composites.push({ input: framed, left: photoBoxLeft, top: photoBoxTop })
       hasPhoto = true
+      useSideBySide = false
+      photoSourceUsed = 'landscape'
     } catch {
+      baseBuffer = Buffer.from(fallbackBgSvg)
       hasPhoto = false
     }
   }
 
-  // Right / bottom text column
-  const textAreaLeft = (!isShort && hasPhoto) ? photoBoxLeft + photoBoxW + 80 : 90
-  const textAreaWidth = (!isShort && hasPhoto) ? width - textAreaLeft - 90 : width - 180
-  let cursorY = isShort
-    ? (hasPhoto ? photoBoxTop + photoBoxH + 64 : 420)
-    : 220
+  if (!hasPhoto && hasPortrait) {
+    try {
+      if (!isShort) {
+        // Long 16:9 without landscape photo: blurred/darkened portrait edge-to-edge bg +
+        // FULL uncropped portrait (fit:'inside') on the left + readable CTA on the right.
+        useSideBySide = true
+        const blurredBg = await sharp(photoBuffer)
+          .rotate()
+          .resize({ width, height, fit: 'cover', position: sharp.strategy.attention })
+          .blur(32)
+          .modulate({ brightness: 0.48, saturation: 0.9 })
+          .png()
+          .toBuffer()
+        const fgMaxH = Math.round(height * 0.88)
+        const fgMaxW = Math.round(width * 0.40)
+        const fgPortrait = await sharp(photoBuffer)
+          .rotate()
+          .resize({ width: fgMaxW, height: fgMaxH, fit: 'inside' })
+          .png()
+          .toBuffer()
+        const fgMeta = await sharp(fgPortrait).metadata()
+        const fgW = Number(fgMeta.width || fgMaxW)
+        const fgH = Number(fgMeta.height || fgMaxH)
+        const fgLeft = Math.round((width * 0.44 - fgW) / 2)
+        const fgTop = Math.round((height - fgH) / 2)
+        const framePad = 6
+        const frameSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <rect x="${fgLeft - framePad}" y="${fgTop - framePad}" width="${fgW + framePad * 2}" height="${fgH + framePad * 2}" rx="18" fill="rgba(8,14,32,0.5)" stroke="rgba(253,230,138,0.75)" stroke-width="3"/>
+</svg>`
+        baseBuffer = await sharp(blurredBg)
+          .composite([
+            { input: Buffer.from(frameSvg), left: 0, top: 0 },
+            { input: fgPortrait, left: fgLeft, top: fgTop },
+          ])
+          .png()
+          .toBuffer()
+      } else {
+        // Short 9:16: portrait photo full-screen edge-to-edge cover.
+        baseBuffer = await sharp(photoBuffer)
+          .rotate()
+          .resize({
+            width,
+            height,
+            fit: 'cover',
+            position: sharp.strategy.attention,
+          })
+          .png()
+          .toBuffer()
+      }
+      hasPhoto = true
+      photoSourceUsed = 'portrait'
+    } catch {
+      baseBuffer = Buffer.from(fallbackBgSvg)
+      hasPhoto = false
+      useSideBySide = false
+      photoSourceUsed = 'none'
+    }
+  }
+
+  const composites = []
+
+  // Smooth dark gradient scrim over full-screen photo for crisp legibility.
+  if (hasPhoto && !useSideBySide) {
+    const scrimStart = isShort ? '40%' : '26%'
+    const scrimMid = isShort ? '62%' : '54%'
+    const scrimSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <linearGradient id="scrim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(8,14,32,0.0)"/>
+      <stop offset="${scrimStart}" stop-color="rgba(8,14,32,0.08)"/>
+      <stop offset="${scrimMid}" stop-color="rgba(8,14,32,0.72)"/>
+      <stop offset="100%" stop-color="rgba(8,14,32,0.92)"/>
+    </linearGradient>
+  </defs>
+  <rect width="${width}" height="${height}" fill="url(#scrim)"/>
+</svg>`
+    composites.push({ input: Buffer.from(scrimSvg), left: 0, top: 0 })
+  }
+
+  const textAreaLeft = useSideBySide ? Math.round(width * 0.45) : Math.round((isShort ? 80 : 72) * scale)
+  const textAreaWidth = useSideBySide
+    ? Math.max(240, width - textAreaLeft - Math.round(64 * scale))
+    : Math.max(240, width - textAreaLeft * 2)
 
   const brandPng = await renderBundledTextPng({
     text: 'AHEADTERRA',
     color: '#FDE68A',
-    fontSize: isShort ? 50 : 48,
+    fontSize: Math.round((isShort ? 50 : (useSideBySide ? 40 : 34)) * scale),
     maxWidth: textAreaWidth,
     align: 'center',
   })
-  composites.push({
-    input: brandPng.buffer,
-    left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - brandPng.width) / 2)),
-    top: cursorY,
-  })
-  cursorY += brandPng.height + (isShort ? 26 : 22)
-
   const headlinePng = await renderBundledTextPng({
     text: 'Personalized Kundali Consultation',
     color: '#FFFFFF',
-    fontSize: isShort ? 40 : 38,
+    fontSize: Math.round((isShort ? 40 : (useSideBySide ? 32 : 28)) * scale),
     maxWidth: textAreaWidth,
     align: 'center',
   })
-  composites.push({
-    input: headlinePng.buffer,
-    left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - headlinePng.width) / 2)),
-    top: cursorY,
-  })
-  cursorY += headlinePng.height + (isShort ? 28 : 24)
-
   const bodyPng = await renderBundledTextPng({
     text: String(ctaText || DEFAULT_BRANDING_CTA_TEXT).trim().slice(0, 320),
-    color: '#E2E8F0',
-    fontSize: isShort ? 30 : 27,
+    color: '#F1F5F9',
+    fontSize: Math.round((isShort ? 30 : (useSideBySide ? 23 : 20)) * scale),
     maxWidth: textAreaWidth,
     align: 'center',
   })
-  composites.push({
-    input: bodyPng.buffer,
-    left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - bodyPng.width) / 2)),
-    top: cursorY,
-  })
-  cursorY += bodyPng.height + (isShort ? 46 : 38)
-
   const callPng = await renderBundledTextPng({
     text: `${PERMANENT_FOOTER_CALL}  |  ${PERMANENT_FOOTER_WHATSAPP}`,
     color: '#FFFFFF',
-    fontSize: isShort ? 28 : 25,
+    fontSize: Math.round((isShort ? 28 : (useSideBySide ? 20 : 19)) * scale),
     maxWidth: textAreaWidth,
     align: 'center',
   })
   const sitePng = await renderBundledTextPng({
     text: PERMANENT_FOOTER_SITE,
     color: '#FDE68A',
-    fontSize: isShort ? 30 : 27,
+    fontSize: Math.round((isShort ? 30 : (useSideBySide ? 23 : 21)) * scale),
     maxWidth: textAreaWidth,
     align: 'center',
   })
-  const pillPadX = 32
-  const pillPadY = 22
+  const socialPng = await renderBundledTextPng({
+    text: socialLine,
+    color: '#93C5FD',
+    fontSize: Math.round((isShort ? 32 : (useSideBySide ? 22 : 20)) * scale),
+    maxWidth: textAreaWidth,
+    align: 'center',
+  })
+
+  const pillPadX = Math.round((isShort ? 32 : 26) * scale)
+  const pillPadY = Math.round((isShort ? 20 : 14) * scale)
+  const pillGap = Math.round((isShort ? 10 : 8) * scale)
   const pillW = Math.min(textAreaWidth, Math.max(callPng.width, sitePng.width) + pillPadX * 2)
-  const pillH = pillPadY * 2 + callPng.height + 12 + sitePng.height
+  const pillH = pillPadY * 2 + callPng.height + pillGap + sitePng.height
   const pillSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pillW}" height="${pillH}" viewBox="0 0 ${pillW} ${pillH}">
-  <rect x="0" y="0" width="${pillW}" height="${pillH}" rx="20" fill="rgba(255,255,255,0.08)" stroke="rgba(253,230,138,0.55)" stroke-width="2"/>
+  <rect x="0" y="0" width="${pillW}" height="${pillH}" rx="${Math.round(18 * scale)}" fill="rgba(10,18,38,0.78)" stroke="rgba(253,230,138,0.75)" stroke-width="2"/>
 </svg>`
   const pillBuf = await sharp(Buffer.from(pillSvg))
     .composite([
       { input: callPng.buffer, left: Math.max(0, Math.round((pillW - callPng.width) / 2)), top: pillPadY },
-      { input: sitePng.buffer, left: Math.max(0, Math.round((pillW - sitePng.width) / 2)), top: pillPadY + callPng.height + 12 },
+      { input: sitePng.buffer, left: Math.max(0, Math.round((pillW - sitePng.width) / 2)), top: pillPadY + callPng.height + pillGap },
     ])
     .png()
     .toBuffer()
-  composites.push({
-    input: pillBuf,
-    left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - pillW) / 2)),
-    top: cursorY,
-  })
-  cursorY += pillH + (isShort ? 44 : 34)
 
-  const socialPng = await renderBundledTextPng({
-    text: socialLine,
-    color: '#93C5FD',
-    fontSize: isShort ? 32 : 28,
-    maxWidth: textAreaWidth,
-    align: 'center',
-  })
-  composites.push({
-    input: socialPng.buffer,
-    left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - socialPng.width) / 2)),
-    top: Math.min(height - 100, cursorY),
-  })
+  const gap1 = Math.round((isShort ? 20 : 16) * scale)
+  const gap2 = Math.round((isShort ? 22 : 18) * scale)
+  const gap3 = Math.round((isShort ? 34 : 26) * scale)
+  const gap4 = Math.round((isShort ? 32 : 24) * scale)
+  const totalBlockHeight = brandPng.height + gap1 + headlinePng.height + gap2 + bodyPng.height + gap3 + pillH + gap4 + socialPng.height
+
+  const bottomMargin = Math.round((isShort ? 110 : 38) * scale)
+  let cursorY = (hasPhoto && !useSideBySide)
+    ? Math.max(Math.round(height * (isShort ? 0.45 : 0.30)), height - bottomMargin - totalBlockHeight)
+    : Math.max(Math.round(24 * scale), Math.round((height - totalBlockHeight) / 2))
+
+  composites.push({ input: brandPng.buffer, left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - brandPng.width) / 2)), top: cursorY })
+  cursorY += brandPng.height + gap1
+  composites.push({ input: headlinePng.buffer, left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - headlinePng.width) / 2)), top: cursorY })
+  cursorY += headlinePng.height + gap2
+  composites.push({ input: bodyPng.buffer, left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - bodyPng.width) / 2)), top: cursorY })
+  cursorY += bodyPng.height + gap3
+  composites.push({ input: pillBuf, left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - pillW) / 2)), top: cursorY })
+  cursorY += pillH + gap4
+  composites.push({ input: socialPng.buffer, left: textAreaLeft + Math.max(0, Math.round((textAreaWidth - socialPng.width) / 2)), top: Math.min(height - socialPng.height - Math.round(12 * scale), cursorY) })
 
   await mkdir(path.dirname(outputPath), { recursive: true })
-  await sharp(Buffer.from(bgSvg)).composite(composites).png().toFile(outputPath)
-  return { outputPath, width, height, isShort, hasPhoto }
+  await sharp(baseBuffer).composite(composites).png().toFile(outputPath)
+  return { outputPath, width, height, isShort, hasPhoto, photoSourceUsed, fitMode: hasPhoto ? 'cover' : 'fallback', layout: useSideBySide ? 'cover-blur-portrait' : (hasPhoto ? 'full-cover' : 'fallback') }
 }
 
 function runFfmpeg(args) {
@@ -378,6 +446,7 @@ export async function appendBrandedOutroAndCta({
   ctaText = DEFAULT_BRANDING_CTA_TEXT,
   publishTargets = [],
   photoBuffer = null,
+  landscapePhotoBuffer = null,
 }) {
   if (!onScreenCtaEnabled && !outroEnabled) {
     return { applied: false, outroDurationSec: 0 }
@@ -450,7 +519,7 @@ export async function appendBrandedOutroAndCta({
 
   const safeOutroDur = clampOutroDurationSeconds(outroDurationSec, 4)
   const outroPngPath = path.join(dir, 'branded-outro.png')
-  await createBrandedOutroPng(outroPngPath, { spec, ctaText, publishTargets, photoBuffer })
+  await createBrandedOutroPng(outroPngPath, { spec, ctaText, publishTargets, photoBuffer, landscapePhotoBuffer })
 
   const outroMp4Path = path.join(dir, 'branded-outro.mp4')
   await runFfmpeg([

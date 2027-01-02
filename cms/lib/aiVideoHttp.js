@@ -629,6 +629,7 @@ export function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const bgm = job.backgroundMusic && typeof job.backgroundMusic === 'object' ? job.backgroundMusic : null
   const brandingPhotoRel = job.brandingPhoto && typeof job.brandingPhoto === 'object' ? job.brandingPhoto : null
+  const brandingPhotoLandscapeRel = job.brandingPhotoLandscape && typeof job.brandingPhotoLandscape === 'object' ? job.brandingPhotoLandscape : null
   const primaryThumbnail = job.primaryThumbnail && typeof job.primaryThumbnail === 'object' ? job.primaryThumbnail : null
   const approved = job.approved === true && Boolean(job.outputKey) && job.approvedOutputKey === job.outputKey
   const generationBusy = ['rendering', 'uploading'].includes(job.status)
@@ -654,6 +655,12 @@ export function publicJob(job) {
       ? (brandingPhotoRel._objectKey && brandingPhotoRel.filename
         ? `https://media.aheadterra.com/aheadterra/media/public/${brandingPhotoRel._objectKey}/${brandingPhotoRel.filename}`
         : String(brandingPhotoRel.url || ''))
+      : '',
+    brandingPhotoLandscapeId: String(brandingPhotoLandscapeRel?.id || job.brandingPhotoLandscape || ''),
+    brandingPhotoLandscapeUrl: brandingPhotoLandscapeRel
+      ? (brandingPhotoLandscapeRel._objectKey && brandingPhotoLandscapeRel.filename
+        ? `https://media.aheadterra.com/aheadterra/media/public/${brandingPhotoLandscapeRel._objectKey}/${brandingPhotoLandscapeRel.filename}`
+        : String(brandingPhotoLandscapeRel.url || ''))
       : '',
     publishTargets: Array.isArray(job.publishTargets) ? job.publishTargets : [],
     otherPlatformLabel: String(job.otherPlatformLabel || ''),
@@ -1166,6 +1173,7 @@ function publicVlogSettings(settings) {
   // Never fall back to personalAvatar for brandingPhoto.
   const rawCta = settings?.brandingCta && typeof settings.brandingCta === 'object' ? settings.brandingCta : {}
   const bPhoto = rawCta.brandingPhoto && typeof rawCta.brandingPhoto === 'object' ? rawCta.brandingPhoto : null
+  const bPhotoLandscape = rawCta.brandingPhotoLandscape && typeof rawCta.brandingPhotoLandscape === 'object' ? rawCta.brandingPhotoLandscape : null
   const normalizedCta = normalizeBrandingCtaSettings(rawCta)
   return {
     personalAvatar: avatar ? {
@@ -1193,6 +1201,16 @@ function publicVlogSettings(settings) {
         filename: String(bPhoto.filename || ''),
         altText: String(bPhoto.altText || 'Personal Branding Photo'),
         mimeType: String(bPhoto.mimeType || ''),
+      } : null,
+      brandingPhotoLandscape: bPhotoLandscape ? {
+        id: String(bPhotoLandscape.id),
+        url: publicMediaAssetUrl(bPhotoLandscape),
+        thumbnailUrl: bPhotoLandscape._objectKey && bPhotoLandscape.sizes?.thumbnail?.filename
+          ? `https://media.aheadterra.com/aheadterra/media/public/${bPhotoLandscape._objectKey}/${bPhotoLandscape.sizes.thumbnail.filename}`
+          : publicMediaAssetUrl(bPhotoLandscape),
+        filename: String(bPhotoLandscape.filename || ''),
+        altText: String(bPhotoLandscape.altText || 'Landscape Branding Photo'),
+        mimeType: String(bPhotoLandscape.mimeType || ''),
       } : null,
     },
   }
@@ -2551,6 +2569,25 @@ async function saveVlogBrandingCta(payload, user, input = {}) {
   const existing = await loadVlogSettings(payload, user)
   const prevCta = existing?.brandingCta && typeof existing.brandingCta === 'object' ? existing.brandingCta : {}
   const preservePhoto = input?.brandingPhotoId === undefined
+  let brandingPhotoLandscape = null
+  const rawLandscapeId = String(input?.brandingPhotoLandscapeId ?? '').trim()
+  if (rawLandscapeId) {
+    if (!/^[a-f0-9]{24}$/i.test(rawLandscapeId)) {
+      throw Object.assign(new Error('Invalid landscape branding photo ID.'), { code: 'invalid_branding_photo_landscape', status: 400 })
+    }
+    const lPhoto = await payload.findByID({
+      collection: 'public-media',
+      id: rawLandscapeId,
+      depth: 0,
+      overrideAccess: true,
+    }).catch(() => null)
+    const mimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+    if (!lPhoto || String(lPhoto.uploadedById || '') !== String(user.id) || !mimeTypes.has(lPhoto.mimeType)) {
+      throw Object.assign(new Error('Upload a JPG, PNG, or WebP landscape branding photo owned by your account.'), { code: 'invalid_branding_photo_landscape', status: 400 })
+    }
+    brandingPhotoLandscape = lPhoto.id
+  }
+  const preserveLandscapePhoto = input?.brandingPhotoLandscapeId === undefined
   const nextBrandingCta = {
     enabled: input?.enabled !== undefined ? Boolean(input.enabled) : (prevCta.enabled !== false),
     includeSpokenCta: input?.includeSpokenCta !== undefined ? Boolean(input.includeSpokenCta) : (prevCta.includeSpokenCta !== false),
@@ -2569,6 +2606,9 @@ async function saveVlogBrandingCta(payload, user, input = {}) {
     brandingPhoto: preservePhoto
       ? (prevCta.brandingPhoto?.id || prevCta.brandingPhoto || null)
       : brandingPhoto,
+    brandingPhotoLandscape: preserveLandscapePhoto
+      ? (prevCta.brandingPhotoLandscape?.id || prevCta.brandingPhotoLandscape || null)
+      : brandingPhotoLandscape,
   }
   const data = {
     ownerId: String(user.id),
@@ -4270,6 +4310,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               brandingSpokenCtaText: String(body?.brandingSpokenCtaText ?? cta.spokenCtaText).trim().slice(0, 500) || DEFAULT_SPOKEN_CTA_TEXT,
               brandingCtaAppended: false,
               ...(cta.brandingPhotoId ? { brandingPhoto: cta.brandingPhotoId } : {}),
+              ...(cta.brandingPhotoLandscapeId ? { brandingPhotoLandscape: cta.brandingPhotoLandscapeId } : {}),
             }
           })(),
         },
@@ -7605,6 +7646,26 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
               services: syncServices,
             })
           }
+          let brandingPhotoLandscapeBuffer = null
+          const isLandscapeVideo = Number(spec?.width || 0) > Number(spec?.height || 0)
+          const bLandscapeId = normalizeRelationshipId(job.brandingPhotoLandscape)
+          if (isLandscapeVideo && bLandscapeId) {
+            const bLandscapeDoc = await loadBrandingPhotoDocument({
+              payload,
+              brandingPhoto: job.brandingPhotoLandscape,
+              bPhotoId: bLandscapeId,
+              jobId: job.id,
+            })
+            const landscapePath = path.join(directory, 'branding-photo-landscape.bin')
+            brandingPhotoLandscapeBuffer = await resolveBrandingPhotoBuffer({
+              bPhotoDoc: bLandscapeDoc,
+              bPhotoId: bLandscapeId,
+              jobId: job.id,
+              outputPath: landscapePath,
+              env,
+              services: syncServices,
+            })
+          }
           const runOutro = syncServices.appendBrandedOutroAndCta || appendBrandedOutroAndCta
           const mainDur = await (syncServices.probeMediaDuration || probeMediaDuration)(output).catch(() => Number(job.combinedAudioDurationSec || job.durationSeconds || 0))
           const outroResult = await runOutro({
@@ -7618,6 +7679,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             ctaText: String(job.brandingCtaText || DEFAULT_BRANDING_CTA_TEXT),
             publishTargets: Array.isArray(job.publishTargets) ? job.publishTargets : [],
             photoBuffer: brandingPhotoBuffer,
+            landscapePhotoBuffer: brandingPhotoLandscapeBuffer,
           })
           finalOutroDurationSec = Number(outroResult?.outroDurationSec || 0)
         }

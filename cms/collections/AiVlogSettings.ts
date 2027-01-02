@@ -55,6 +55,12 @@ export const AiVlogSettings: CollectionConfig = {
           relationTo: 'public-media',
           filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
         },
+        {
+          name: 'brandingPhotoLandscape',
+          type: 'relationship',
+          relationTo: 'public-media',
+          filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
+        },
       ],
     },
     {
