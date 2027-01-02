@@ -7652,6 +7652,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       if (!isCurrentVideoApproved(job) || !job.outputUrl) {
         return Response.json({ ok: false, reason: 'approval_required', message: 'Approve the current video before publishing to Facebook Page.' }, { status: 409 })
       }
+      if (resolveStoredXDurationSeconds(job) > 1200) {
+        return Response.json({
+          ok: false,
+          reason: 'facebook_duration_exceeded',
+          message: 'Facebook Page multipart/URL video publishing supports durations up to 20 minutes (1200 seconds).',
+        }, { status: 409 })
+      }
       if (job.facebookVideoId) {
         return Response.json({ ok: false, reason: 'facebook_already_published', message: 'This video has already been published to Facebook Page.' }, { status: 409 })
       }
@@ -7786,18 +7793,18 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
 
     if (body.action === 'instagram-publish') {
-      if (job.videoFormat !== 'short') {
-        return Response.json({
-          ok: false,
-          reason: 'instagram_short_only',
-          message: 'Instagram Reels publishing supports approved vertical Short (9:16) videos only.',
-        }, { status: 409 })
-      }
       if (!isCurrentVideoApproved(job) || !job.outputUrl) {
         return Response.json({
           ok: false,
           reason: 'approval_required',
-          message: 'Approve the current Short video before publishing to Instagram Reels.',
+          message: 'Approve the current video before publishing to Instagram Reels.',
+        }, { status: 409 })
+      }
+      if (resolveStoredXDurationSeconds(job) > 900) {
+        return Response.json({
+          ok: false,
+          reason: 'instagram_duration_exceeded',
+          message: 'Instagram Reels supports durations up to 15 minutes (900 seconds).',
         }, { status: 409 })
       }
       if (job.instagramMediaId) {
@@ -7971,7 +7978,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           message: 'Approve the current video before publishing to Pinterest.',
         }, { status: 409 })
       }
-      if (Number(job.durationSeconds || 0) > 900) {
+      if (resolveStoredXDurationSeconds(job) > 900) {
         return Response.json({
           ok: false,
           reason: 'pinterest_duration_exceeded',
@@ -8378,6 +8385,13 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           message: 'Approve the current video before publishing to LinkedIn.',
         }, { status: 409 })
       }
+      if (resolveStoredXDurationSeconds(job) > 900) {
+        return Response.json({
+          ok: false,
+          reason: 'linkedin_duration_exceeded',
+          message: 'LinkedIn supports organic videos up to 15 minutes (900 seconds).',
+        }, { status: 409 })
+      }
       if (job.linkedinPostUrn) {
         return Response.json({
           ok: false,
@@ -8740,14 +8754,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           message: 'Approve the current video before publishing to Threads.',
         }, { status: 409 })
       }
-      if (job.videoFormat !== 'short') {
-        return Response.json({
-          ok: false,
-          reason: 'threads_short_required',
-          message: 'Threads video publishing currently supports Short (9:16) approved videos only.',
-        }, { status: 409 })
-      }
-      if (Number(job.durationSeconds || 0) > 300) {
+      if (resolveStoredXDurationSeconds(job) > 300) {
         return Response.json({
           ok: false,
           reason: 'threads_duration_exceeded',

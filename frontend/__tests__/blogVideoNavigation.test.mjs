@@ -1825,9 +1825,13 @@ test('Publish Targets UI supports all 12 platforms, enforces Short/Long/duration
   // Short 120s warns on both Reels (>90s) and WhatsApp Status (>60s)
   assert.ok(evaluatePublishTarget(byId['instagram-reels'], { videoFormat: 'short', durationSeconds: 120 }).warning)
   assert.ok(evaluatePublishTarget(byId['whatsapp-status'], { videoFormat: 'short', durationSeconds: 120 }).warning)
-  // Long 600s disables Instagram Reels, WhatsApp Status, X (>140s), Threads
-  assert.equal(evaluatePublishTarget(byId['instagram-reels'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
+  // Long 600s allows Instagram Reels (<= 900s, with 16:9 warning) and blocks WhatsApp Status & Threads (> 300s)
+  const igLong600 = evaluatePublishTarget(byId['instagram-reels'], { videoFormat: 'long', durationSeconds: 600 })
+  assert.equal(igLong600.supported, true)
+  assert.match(igLong600.warning, /16:9|cropped|9:16/i)
+  assert.equal(evaluatePublishTarget(byId['instagram-reels'], { videoFormat: 'long', durationSeconds: 901 }).status, 'Unsupported Format')
   assert.equal(evaluatePublishTarget(byId['whatsapp-status'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
+  assert.equal(evaluatePublishTarget(byId['threads'], { videoFormat: 'long', durationSeconds: 300 }).supported, true)
   assert.equal(evaluatePublishTarget(byId['threads'], { videoFormat: 'long', durationSeconds: 600 }).status, 'Unsupported Format')
   assert.equal(evaluatePublishTarget(byId.x, { videoFormat: 'long', durationSeconds: 600 }).supported, true)
   assert.equal(evaluatePublishTarget(byId.x, { videoFormat: 'long', durationSeconds: 1201 }).status, 'Unsupported Format')
@@ -1926,6 +1930,10 @@ test('instagram-reels publish target badge updates dynamically from verified IG 
   )
   assert.equal(
     evaluatePublishTarget(igOption, { videoFormat: 'long', durationSeconds: 600, facebookConnection: connectedState }).status,
+    'Connected',
+  )
+  assert.equal(
+    evaluatePublishTarget(igOption, { videoFormat: 'long', durationSeconds: 901, facebookConnection: connectedState }).status,
     'Unsupported Format',
   )
   assert.equal(

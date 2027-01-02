@@ -2,14 +2,14 @@ export const PUBLISH_TARGET_OPTIONS = Object.freeze([
   { id: 'youtube', label: 'YouTube', status: 'Connected', autoPublish: true, formats: ['short', 'long'] },
   { id: 'aheadterra-blog', label: 'AheadTerra Blog', status: 'Connected', autoPublish: true, formats: ['short', 'long'] },
   { id: 'download-mp4', label: 'Download MP4', status: 'Connected', autoPublish: false, formats: ['short', 'long'] },
-  { id: 'facebook-page', label: 'Facebook Page', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'] },
-  { id: 'instagram-reels', label: 'Instagram Reels', status: 'Setup Required', autoPublish: false, formats: ['short'], maxDurationSeconds: 180, warningDurationSeconds: 90, warningText: 'Reels API recommends ≤ 90s (max 180s).' },
-  { id: 'pinterest-video-pin', label: 'Pinterest Video Pin', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 900 },
+  { id: 'facebook-page', label: 'Facebook Page', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 1200 },
+  { id: 'instagram-reels', label: 'Instagram Reels', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 900, warningDurationSeconds: 90, warningText: 'Reels API recommends ≤ 90s (max 900s).', longFormatWarning: 'Instagram Reels recommends 9:16 vertical; 16:9 Long videos may be cropped or letterboxed.' },
+  { id: 'pinterest-video-pin', label: 'Pinterest Video Pin', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 900, longFormatWarning: 'Pinterest API recommends vertical/square ratios (1:1, 2:3, 3:4, 4:5, 9:16, 1:2); verify how 16:9 displays on your pin.' },
   { id: 'whatsapp-status', label: 'WhatsApp Status (Manual Share)', status: 'Manual Share', autoPublish: false, formats: ['short'], warningDurationSeconds: 60, warningText: 'Status clips are typically ≤ 60s; split longer videos manually.' },
   { id: 'telegram-channel', label: 'Telegram Channel', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'] },
-  { id: 'linkedin', label: 'LinkedIn', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 600 },
+  { id: 'linkedin', label: 'LinkedIn', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 900 },
   { id: 'x', label: 'X', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 1200 },
-  { id: 'threads', label: 'Threads', status: 'Setup Required', autoPublish: false, formats: ['short'], maxDurationSeconds: 300 },
+  { id: 'threads', label: 'Threads', status: 'Setup Required', autoPublish: false, formats: ['short', 'long'], maxDurationSeconds: 300, longFormatWarning: 'Threads recommends 9:16 vertical video; 16:9 Long videos may be cropped or padded in feed.' },
   { id: 'other', label: 'Other platform (Specify)', status: 'Manual Share', autoPublish: false, formats: ['short', 'long'] },
 ])
 
@@ -35,9 +35,14 @@ export function evaluatePublishTarget(option, { videoFormat = 'short', durationS
       warning: '',
     }
   }
-  const warning = option.warningDurationSeconds && Number.isFinite(duration) && duration > option.warningDurationSeconds
-    ? option.warningText || ''
-    : ''
+  const warningParts = []
+  if (option.warningDurationSeconds && Number.isFinite(duration) && duration > option.warningDurationSeconds && option.warningText) {
+    warningParts.push(option.warningText)
+  }
+  if (format === 'long' && option.longFormatWarning) {
+    warningParts.push(option.longFormatWarning)
+  }
+  const warning = warningParts.join(' ')
   let status = option.status
   if (option.id === 'youtube' && youtubeConnection) {
     status = (youtubeConnection.connected && youtubeConnection.verified) ? 'Connected' : 'Setup Required'

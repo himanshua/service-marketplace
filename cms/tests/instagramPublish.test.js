@@ -338,13 +338,18 @@ test('instagram-publish action succeeds, preserves FB/YT/Blog fields, and enforc
     assert.equal(okJson.job.sitePublishedVideoId, 'site-vid-1')
     assert.equal(okJson.job.status, 'approved')
 
-    // 2. Long (16:9) blocked
-    const longRes = await handleAiVideoRequest(
+    // 2. Long (16:9) allowed up to 900s, blocked above 900s
+    const longOkRes = await handleAiVideoRequest(
       makeRequest({ action: 'instagram-publish', postId: '6b32cdefa5a772166feec23b', jobId: '6b33a95314f5d804ef3de080' }),
-      baseDeps(makePayload({ job: makeJob({ videoFormat: 'long' }) })),
+      baseDeps(makePayload({ job: makeJob({ videoFormat: 'long', durationSeconds: 900 }) })),
     )
-    assert.equal(longRes.status, 409)
-    assert.equal((await longRes.json()).reason, 'instagram_short_only')
+    assert.equal(longOkRes.status, 200)
+    const longTooRes = await handleAiVideoRequest(
+      makeRequest({ action: 'instagram-publish', postId: '6b32cdefa5a772166feec23b', jobId: '6b33a95314f5d804ef3de080' }),
+      baseDeps(makePayload({ job: makeJob({ videoFormat: 'long', durationSeconds: 901 }) })),
+    )
+    assert.equal(longTooRes.status, 409)
+    assert.equal((await longTooRes.json()).reason, 'instagram_duration_exceeded')
 
     // 3. Duplicate blocked
     const dupRes = await handleAiVideoRequest(
