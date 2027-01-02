@@ -1284,6 +1284,43 @@ export function computeContactBadgeLayout(spec = {}) {
   return { width, height, isShort, badgeWidth, badgeHeight, marginRight, marginTop, x, y }
 }
 
+export async function renderBundledTextPng({
+  text,
+  color = '#FFFFFF',
+  fontSize = 24,
+  maxWidth = 0,
+  align = 'center',
+  fontPath = '',
+}) {
+  const fontsDir = resolveCaptionFontsDir(fontPath ? path.dirname(fontPath) : '')
+  const resolvedFont = fontPath && existsSync(fontPath)
+    ? fontPath
+    : path.join(fontsDir, 'NotoSans-Bold.ttf')
+  if (!existsSync(resolvedFont)) {
+    throw Object.assign(
+      new Error(`Bundled font NotoSans-Bold.ttf is missing at ${resolvedFont}.`),
+      { code: 'caption_font_missing', status: 500 },
+    )
+  }
+  const safeSize = Math.max(10, Math.round(Number(fontSize) || 24))
+  const markup = `<span foreground="${xmlEscape(color)}" font_weight="bold" size="${safeSize * 1024}">${xmlEscape(text)}</span>`
+  const opts = {
+    text: markup,
+    font: 'Noto Sans Bold',
+    fontfile: resolvedFont,
+    align,
+    rgba: true,
+    ...(maxWidth > 0 ? { width: Math.max(40, Math.round(maxWidth)) } : {}),
+  }
+  const buffer = await sharp({ text: opts }).toColourspace('srgb').png().toBuffer()
+  const meta = await sharp(buffer).metadata()
+  return {
+    buffer,
+    width: Number(meta.width || 0),
+    height: Number(meta.height || safeSize),
+  }
+}
+
 export async function createWhatsAppBadgePng(outputPath, spec = {}) {
   const { badgeWidth, badgeHeight, isShort } = computeContactBadgeLayout(spec)
   const radius = Math.round(badgeHeight / 2)
@@ -1291,18 +1328,28 @@ export async function createWhatsAppBadgePng(outputPath, spec = {}) {
   const iconX = Math.round(badgeHeight * 0.28)
   const iconY = Math.round((badgeHeight - iconSize) / 2)
   const textX = iconX + iconSize + Math.round(badgeHeight * 0.22)
-  const fontSize = isShort ? 26 : 24
-  const textY = Math.round(badgeHeight / 2 + fontSize * 0.34)
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeWidth}" height="${badgeHeight}" viewBox="0 0 ${badgeWidth} ${badgeHeight}">
-  <rect x="0" y="0" width="${badgeWidth}" height="${badgeHeight}" rx="${radius}" ry="${radius}" fill="rgba(15,23,42,0.72)" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+  const fontSize = isShort ? 22 : 20
+  const maxTextWidth = Math.max(80, badgeWidth - textX - 18)
+  const backdropSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeWidth}" height="${badgeHeight}" viewBox="0 0 ${badgeWidth} ${badgeHeight}">
+  <rect x="0" y="0" width="${badgeWidth}" height="${badgeHeight}" rx="${radius}" ry="${radius}" fill="rgba(15,23,42,0.78)" stroke="rgba(255,255,255,0.32)" stroke-width="1.5"/>
   <g transform="translate(${iconX},${iconY}) scale(${(iconSize / 24).toFixed(3)})">
     <path fill="#25D366" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.85 9.85 0 0 0 12.04 2z"/>
     <path fill="#FFFFFF" d="M17.47 14.38c-.29-.15-1.72-.85-1.99-.94-.27-.1-.46-.15-.66.15-.19.29-.75.94-.92 1.14-.17.19-.34.22-.63.07-.29-.15-1.23-.45-2.34-1.45-.86-.77-1.45-1.72-1.62-2.01-.17-.29-.02-.45.13-.59.13-.13.29-.34.44-.51.15-.17.19-.29.29-.48.1-.19.05-.36-.02-.51-.07-.15-.66-1.59-.9-2.18-.24-.57-.48-.49-.66-.5h-.56c-.19 0-.51.07-.77.36-.27.29-1.02 1-1.02 2.43s1.04 2.82 1.19 3.01c.15.19 2.05 3.13 4.97 4.39.69.3 1.24.48 1.66.61.7.22 1.33.19 1.83.12.56-.08 1.72-.7 1.96-1.38.24-.68.24-1.26.17-1.38-.07-.12-.27-.19-.56-.34z"/>
   </g>
-  <text x="${textX}" y="${textY}" font-family="DejaVu Sans, Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="#FFFFFF" letter-spacing="0.4">${WHATSAPP_CONTACT_DISPLAY}</text>
 </svg>`
+  const textPng = await renderBundledTextPng({
+    text: WHATSAPP_CONTACT_DISPLAY,
+    color: '#FFFFFF',
+    fontSize,
+    maxWidth: maxTextWidth,
+    align: 'left',
+  })
+  const textTop = Math.max(0, Math.round((badgeHeight - textPng.height) / 2))
   await mkdir(path.dirname(outputPath), { recursive: true })
-  await sharp(Buffer.from(svg)).png().toFile(outputPath)
+  await sharp(Buffer.from(backdropSvg))
+    .composite([{ input: textPng.buffer, left: textX, top: textTop }])
+    .png()
+    .toFile(outputPath)
   return { outputPath, width: badgeWidth, height: badgeHeight, isShort }
 }
 
@@ -1326,19 +1373,51 @@ export function computeContactFooterLayout(spec = {}) {
 
 export async function createContactFooterPng(outputPath, spec = {}) {
   const { footerWidth, footerHeight, isShort } = computeContactFooterLayout(spec)
-  const svg = isShort
-    ? `<svg xmlns="http://www.w3.org/2000/svg" width="${footerWidth}" height="${footerHeight}" viewBox="0 0 ${footerWidth} ${footerHeight}">
-  <rect x="0" y="0" width="${footerWidth}" height="${footerHeight}" fill="rgba(15,23,42,0.80)"/>
-  <line x1="0" y1="0" x2="${footerWidth}" y2="0" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
-  <text x="${Math.round(footerWidth / 2)}" y="40" text-anchor="middle" font-family="Noto Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#FFFFFF">${PERMANENT_FOOTER_CALL}   •   ${PERMANENT_FOOTER_WHATSAPP}</text>
-  <text x="${Math.round(footerWidth / 2)}" y="80" text-anchor="middle" font-family="Noto Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#FDE68A">${PERMANENT_FOOTER_SITE}</text>
+  const backdropSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${footerWidth}" height="${footerHeight}" viewBox="0 0 ${footerWidth} ${footerHeight}">
+  <rect x="0" y="0" width="${footerWidth}" height="${footerHeight}" fill="rgba(15,23,42,0.84)"/>
+  <line x1="0" y1="0" x2="${footerWidth}" y2="0" stroke="rgba(255,255,255,0.26)" stroke-width="2"/>
 </svg>`
-    : `<svg xmlns="http://www.w3.org/2000/svg" width="${footerWidth}" height="${footerHeight}" viewBox="0 0 ${footerWidth} ${footerHeight}">
-  <rect x="0" y="0" width="${footerWidth}" height="${footerHeight}" fill="rgba(15,23,42,0.80)"/>
-  <line x1="0" y1="0" x2="${footerWidth}" y2="0" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
-  <text x="${Math.round(footerWidth / 2)}" y="37" text-anchor="middle" font-family="Noto Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">${PERMANENT_FOOTER_CALL}   •   ${PERMANENT_FOOTER_WHATSAPP}   •   <tspan fill="#FDE68A">${PERMANENT_FOOTER_SITE}</tspan></text>
-</svg>`
-  await sharp(Buffer.from(svg)).png().toFile(outputPath)
+  await mkdir(path.dirname(outputPath), { recursive: true })
+  if (isShort) {
+    const line1 = await renderBundledTextPng({
+      text: `${PERMANENT_FOOTER_CALL}  |  ${PERMANENT_FOOTER_WHATSAPP}`,
+      color: '#FFFFFF',
+      fontSize: 22,
+      maxWidth: footerWidth - 40,
+      align: 'center',
+    })
+    const line2 = await renderBundledTextPng({
+      text: PERMANENT_FOOTER_SITE,
+      color: '#FDE68A',
+      fontSize: 21,
+      maxWidth: footerWidth - 40,
+      align: 'center',
+    })
+    const totalH = line1.height + 10 + line2.height
+    const top1 = Math.max(6, Math.round((footerHeight - totalH) / 2))
+    const top2 = top1 + line1.height + 10
+    await sharp(Buffer.from(backdropSvg))
+      .composite([
+        { input: line1.buffer, left: Math.max(0, Math.round((footerWidth - line1.width) / 2)), top: top1 },
+        { input: line2.buffer, left: Math.max(0, Math.round((footerWidth - line2.width) / 2)), top: top2 },
+      ])
+      .png()
+      .toFile(outputPath)
+  } else {
+    const line = await renderBundledTextPng({
+      text: `${PERMANENT_FOOTER_CALL}  |  ${PERMANENT_FOOTER_WHATSAPP}  |  ${PERMANENT_FOOTER_SITE}`,
+      color: '#FFFFFF',
+      fontSize: 20,
+      maxWidth: footerWidth - 60,
+      align: 'center',
+    })
+    await sharp(Buffer.from(backdropSvg))
+      .composite([
+        { input: line.buffer, left: Math.max(0, Math.round((footerWidth - line.width) / 2)), top: Math.max(0, Math.round((footerHeight - line.height) / 2)) },
+      ])
+      .png()
+      .toFile(outputPath)
+  }
   return outputPath
 }
 

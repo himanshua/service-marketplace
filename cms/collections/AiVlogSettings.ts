@@ -38,6 +38,26 @@ export const AiVlogSettings: CollectionConfig = {
       filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
     },
     {
+      name: 'brandingCta',
+      label: 'Personal Branding & CTA',
+      type: 'group',
+      fields: [
+        { name: 'enabled', type: 'checkbox', defaultValue: true },
+        { name: 'includeSpokenCta', type: 'checkbox', defaultValue: true },
+        { name: 'includeOnScreenCta', type: 'checkbox', defaultValue: true },
+        { name: 'includeBrandedOutro', type: 'checkbox', defaultValue: true },
+        { name: 'outroDurationSeconds', type: 'number', min: 3, max: 8, defaultValue: 4 },
+        { name: 'defaultCtaText', type: 'textarea', maxLength: 600 },
+        { name: 'spokenCtaText', type: 'textarea', maxLength: 500 },
+        {
+          name: 'brandingPhoto',
+          type: 'relationship',
+          relationTo: 'public-media',
+          filterOptions: { mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] } },
+        },
+      ],
+    },
+    {
       name: 'preferredVoices',
       type: 'group',
       fields: [

@@ -165,9 +165,11 @@ test('BlogVideoManager central Studio lists jobs with post info, requires post c
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
+      .replace(/(['"])\.\/PersonalBrandingCtaPanel\1/g, JSON.stringify('./PersonalBrandingCtaPanel.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'UnifiedSeoModal.mjs'), 'export default function UnifiedSeoModal() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'PersonalBrandingCtaPanel.mjs'), 'export default function PersonalBrandingCtaPanel() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, compiledCode)
 
@@ -610,9 +612,11 @@ test('BlogVideoManager central Studio searches and paginates across later Blog P
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
+      .replace(/(['"])\.\/PersonalBrandingCtaPanel\1/g, JSON.stringify('./PersonalBrandingCtaPanel.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'UnifiedSeoModal.mjs'), 'export default function UnifiedSeoModal() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'PersonalBrandingCtaPanel.mjs'), 'export default function PersonalBrandingCtaPanel() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, compiledCode)
 
@@ -789,6 +793,7 @@ test('AI Short Writer button sends threeParagraphMode=true and durationSeconds, 
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
+      .replace(/(['"])\.\/PersonalBrandingCtaPanel\1/g, JSON.stringify('./PersonalBrandingCtaPanel.mjs'))
 
     const managerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8'), {
       filename: 'BlogVideoManager.jsx',
@@ -802,6 +807,7 @@ test('AI Short Writer button sends threeParagraphMode=true and durationSeconds, 
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'UnifiedSeoModal.mjs'), 'export default function UnifiedSeoModal() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'PersonalBrandingCtaPanel.mjs'), 'export default function PersonalBrandingCtaPanel() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), rewriteImports(writerTransformed.code))
     fs.writeFileSync(outFile, rewriteImports(managerTransformed.code))
 
@@ -1015,6 +1021,7 @@ test('3-paragraph job shows single Generate All Audio button, makes one generate
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
+      .replace(/(['"])\.\/PersonalBrandingCtaPanel\1/g, JSON.stringify('./PersonalBrandingCtaPanel.mjs'))
 
     const managerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8'), {
       filename: 'BlogVideoManager.jsx',
@@ -1023,6 +1030,7 @@ test('3-paragraph job shows single Generate All Audio button, makes one generate
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'UnifiedSeoModal.mjs'), 'export default function UnifiedSeoModal() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'PersonalBrandingCtaPanel.mjs'), 'export default function PersonalBrandingCtaPanel() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, rewriteImports(managerTransformed.code))
 
@@ -1199,6 +1207,7 @@ test('Mithun 2027 job hides cross-zodiac Vrishabh/Mesh/Mars media options and re
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
+      .replace(/(['"])\.\/PersonalBrandingCtaPanel\1/g, JSON.stringify('./PersonalBrandingCtaPanel.mjs'))
 
     const managerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8'), {
       filename: 'BlogVideoManager.jsx',
@@ -1207,6 +1216,7 @@ test('Mithun 2027 job hides cross-zodiac Vrishabh/Mesh/Mars media options and re
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'UnifiedSeoModal.mjs'), 'export default function UnifiedSeoModal() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'PersonalBrandingCtaPanel.mjs'), 'export default function PersonalBrandingCtaPanel() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, rewriteImports(managerTransformed.code))
 
@@ -1518,6 +1528,7 @@ test('3-paragraph Short per-scene Image Editor renders editable prompt, Update I
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
+      .replace(/(['"])\.\/PersonalBrandingCtaPanel\1/g, JSON.stringify('./PersonalBrandingCtaPanel.mjs'))
 
     const managerTransformed = transformSync(fs.readFileSync(path.join(blogDir, 'BlogVideoManager.jsx'), 'utf8'), {
       filename: 'BlogVideoManager.jsx',
@@ -1526,6 +1537,7 @@ test('3-paragraph Short per-scene Image Editor renders editable prompt, Update I
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'UnifiedSeoModal.mjs'), 'export default function UnifiedSeoModal() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'PersonalBrandingCtaPanel.mjs'), 'export default function PersonalBrandingCtaPanel() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, rewriteImports(managerTransformed.code))
 
@@ -2246,9 +2258,11 @@ test('threads confirmation modal DOM interaction: preview, Cancel, Escape, and s
       .replace(/(['"])\.\/BlogVoiceStudio\1/g, JSON.stringify('./BlogVoiceStudio.mjs'))
       .replace(/(['"])\.\/AiVideoWriterModal\1/g, JSON.stringify('./AiVideoWriterModal.mjs'))
       .replace(/(['"])\.\/UnifiedSeoModal\1/g, JSON.stringify('./UnifiedSeoModal.mjs'))
+      .replace(/(['"])\.\/PersonalBrandingCtaPanel\1/g, JSON.stringify('./PersonalBrandingCtaPanel.mjs'))
     fs.writeFileSync(path.join(tmpDir, 'package.json'), '{"type":"module"}\n')
     fs.writeFileSync(path.join(tmpDir, 'BlogVoiceStudio.mjs'), 'export default function BlogVoiceStudio() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'UnifiedSeoModal.mjs'), 'export default function UnifiedSeoModal() { return null }\n')
+    fs.writeFileSync(path.join(tmpDir, 'PersonalBrandingCtaPanel.mjs'), 'export default function PersonalBrandingCtaPanel() { return null }\n')
     fs.writeFileSync(path.join(tmpDir, 'AiVideoWriterModal.mjs'), 'export default function AiVideoWriterModal() { return null }\n')
     fs.writeFileSync(outFile, compiledCode)
 

@@ -20,6 +20,7 @@ import {
 } from '../../../lib/publishTargets'
 import BlogVoiceStudio from './BlogVoiceStudio'
 import UnifiedSeoModal from './UnifiedSeoModal'
+import PersonalBrandingCtaPanel from './PersonalBrandingCtaPanel'
 
 const FALLBACK_VOICE_CATALOG = {
   providers: [
@@ -211,6 +212,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
   const [jobVoiceId, setJobVoiceId] = useState('Achernar')
   const [avatarId, setAvatarId] = useState('')
   const [personalAvatar, setPersonalAvatar] = useState(null)
+  const [brandingCtaSettings, setBrandingCtaSettings] = useState(null)
   const [media, setMedia] = useState([])
   const [jobs, setJobs] = useState([])
   const [active, setActive] = useState(null)
@@ -473,6 +475,7 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       }
       setPersonalAvatar(vlog.settings?.personalAvatar || null)
       setAvatarId(String(vlog.settings?.personalAvatar?.id || ''))
+      setBrandingCtaSettings(vlog.settings?.brandingCta || null)
       setMedia(images.docs || [])
     }).catch((loadError) => setError(loadError.message))
   }, [post?.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1256,6 +1259,68 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
       setPersonalAvatar(saved.settings?.personalAvatar || null)
       if (avatarId === personalAvatar?.id) setAvatarId('')
       setStatus('My Avatar Photo removed.')
+    } catch (removeError) {
+      setError(removeError.message)
+    } finally {
+      setWorking('')
+    }
+  }
+
+  const saveBrandingCtaSettings = async (nextSettings) => {
+    setWorking('Save Branding & CTA')
+    setError('')
+    setStatus('')
+    try {
+      const saved = await request({ action: 'save-branding-cta', ...nextSettings })
+      setBrandingCtaSettings(saved.settings?.brandingCta || null)
+      setStatus('Personal Branding & CTA settings saved.')
+    } catch (saveError) {
+      setError(saveError.message)
+    } finally {
+      setWorking('')
+    }
+  }
+
+  const uploadBrandingPhoto = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+    const validation = validatePublicMediaImageSize(file)
+    if (!allowedTypes.has(file.type) || validation) {
+      setError(validation || 'Choose a JPG, PNG or WebP branding photo.')
+      event.target.value = ''
+      return
+    }
+    setWorking('Upload Branding Photo')
+    setError('')
+    setStatus('')
+    try {
+      const uploaded = await uploadPublicMedia({
+        file,
+        altText: `Personal Branding Photo - ${file.name}`,
+        siteKey: 'aheadterra',
+        token: token(),
+      })
+      if (!uploaded.ok || !uploaded.doc?.id) throw new Error(normalizeEditorError(uploaded.error, 'Branding photo upload failed.'))
+      const saved = await request({ action: 'save-branding-cta', brandingPhotoId: String(uploaded.doc.id) })
+      setBrandingCtaSettings(saved.settings?.brandingCta || null)
+      setStatus('Personal Branding photo uploaded and saved.')
+    } catch (uploadError) {
+      setError(uploadError.message)
+    } finally {
+      setWorking('')
+      event.target.value = ''
+    }
+  }
+
+  const removeBrandingPhoto = async () => {
+    setWorking('Remove Branding Photo')
+    setError('')
+    setStatus('')
+    try {
+      const saved = await request({ action: 'save-branding-cta', brandingPhotoId: '' })
+      setBrandingCtaSettings(saved.settings?.brandingCta || null)
+      setStatus('Personal Branding photo removed.')
     } catch (removeError) {
       setError(removeError.message)
     } finally {
@@ -2257,6 +2322,15 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                 {personalAvatar ? <button type="button" disabled={Boolean(working)} onClick={removePersonalAvatar}>Remove</button> : null}
               </div>
             </section>
+            <PersonalBrandingCtaPanel
+              key={JSON.stringify(brandingCtaSettings || {})}
+              settings={brandingCtaSettings}
+              working={working}
+              onSaveSettings={saveBrandingCtaSettings}
+              onUploadPhoto={uploadBrandingPhoto}
+              onRemovePhoto={removeBrandingPhoto}
+              previewTargets={active?.publishTargets || []}
+            />
             <h2>Create New Video</h2>
             {!post?.id ? (
               <div className="blog-video-post-search">
@@ -2739,6 +2813,67 @@ export default function BlogVideoManager({ post = null, posts = [], onClose, mod
                   />
                   Show WhatsApp Contact Branding (+91 93362 54564)
                 </label>
+                <div style={{ marginTop: 8, padding: 8, borderRadius: 8, border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: 12 }}>
+                  <div style={{ fontWeight: 700, marginBottom: 4 }}>Job Branding &amp; Outro Controls</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <input
+                        type="checkbox"
+                        checked={active.brandingCtaEnabled === true}
+                        disabled={Boolean(working) || !active.generationEditable}
+                        onChange={(event) => perform('Update branding CTA', {
+                          action: 'update-branding-cta',
+                          jobId: active.id,
+                          brandingCtaEnabled: event.target.checked,
+                        })}
+                      />
+                      Enable CTA &amp; Outro
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <input
+                        type="checkbox"
+                        checked={active.brandingOnScreenCtaEnabled === true}
+                        disabled={Boolean(working) || !active.generationEditable || active.brandingCtaEnabled !== true}
+                        onChange={(event) => perform('Update on-screen CTA', {
+                          action: 'update-branding-cta',
+                          jobId: active.id,
+                          brandingOnScreenCtaEnabled: event.target.checked,
+                        })}
+                      />
+                      On-screen CTA
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <input
+                        type="checkbox"
+                        checked={active.brandingOutroEnabled === true}
+                        disabled={Boolean(working) || !active.generationEditable || active.brandingCtaEnabled !== true}
+                        onChange={(event) => perform('Update outro', {
+                          action: 'update-branding-cta',
+                          jobId: active.id,
+                          brandingOutroEnabled: event.target.checked,
+                        })}
+                      />
+                      Branded Outro ({active.brandingOutroDurationSec || 4}s)
+                    </label>
+                  </div>
+                  {active.brandingCtaEnabled && active.brandingOutroEnabled ? (
+                    <div style={{ marginTop: 4, color: '#475569' }}>
+                      Estimated final duration with outro: <strong>{Math.round(Number(active.combinedAudioDurationSec || active.durationSeconds || 0) + Number(active.brandingOutroDurationSec || 4))}s</strong>
+                      {(() => {
+                        const est = Math.round(Number(active.combinedAudioDurationSec || active.durationSeconds || 0) + Number(active.brandingOutroDurationSec || 4))
+                        const t = Array.isArray(active.publishTargets) ? active.publishTargets : []
+                        const over = []
+                        if (t.includes('threads') && est > 300) over.push('Threads (300s)')
+                        if (t.includes('instagram-reels') && est > 900) over.push('Instagram (900s)')
+                        if (t.includes('pinterest-video-pin') && est > 900) over.push('Pinterest (900s)')
+                        if (t.includes('linkedin') && est > 900) over.push('LinkedIn (900s)')
+                        if (t.includes('facebook-page') && est > 1200) over.push('Facebook (1200s)')
+                        if (t.includes('x') && est > 1200) over.push('X (1200s)')
+                        return over.length ? <span style={{ color: '#b91c1c', marginLeft: 8 }}>Exceeds limit: {over.join(', ')}</span> : null
+                      })()}
+                    </div>
+                  ) : null}
+                </div>
                 <fieldset className="blog-video-sync-test" aria-label="Job Publish Targets">
                   <legend style={{ fontWeight: 750, fontSize: 12 }}>Where do you want to publish? (Saved Targets)</legend>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 6 }}>

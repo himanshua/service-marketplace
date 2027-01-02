@@ -142,6 +142,15 @@ import {
 } from './threadsPublish.js'
 import { appendPermanentContactDetails } from './contactFooter.js'
 import {
+  DEFAULT_BRANDING_CTA_TEXT,
+  DEFAULT_SPOKEN_CTA_TEXT,
+  appendBrandedOutroAndCta,
+  appendSpokenCtaOnce,
+  checkOutroDurationImpact,
+  clampOutroDurationSeconds,
+  normalizeBrandingCtaSettings,
+} from './brandingOutro.js'
+import {
   applyContactBrandingOverlay,
   assertSyncLabsOutputAvailable,
   buildBurnedCaptionFilter,
@@ -587,12 +596,13 @@ const ALLOWED_PUBLISH_TARGET_IDS = new Set([
 ])
 
 const PUBLISH_TARGET_RULES = {
-  'instagram-reels': { formats: ['short'], maxDurationSeconds: 180 },
+  'facebook-page': { formats: ['short', 'long'], maxDurationSeconds: 1200 },
+  'instagram-reels': { formats: ['short', 'long'], maxDurationSeconds: 900 },
   'pinterest-video-pin': { formats: ['short', 'long'], maxDurationSeconds: 900 },
   'whatsapp-status': { formats: ['short'] },
-  linkedin: { formats: ['short', 'long'], maxDurationSeconds: 600 },
+  linkedin: { formats: ['short', 'long'], maxDurationSeconds: 900 },
   x: { formats: ['short', 'long'], maxDurationSeconds: 1200 },
-  threads: { formats: ['short'], maxDurationSeconds: 300 },
+  threads: { formats: ['short', 'long'], maxDurationSeconds: 300 },
 }
 
 export function normalizePublishTargets(rawTargets, { videoFormat = 'short', durationSeconds = 60 } = {}) {
@@ -618,6 +628,7 @@ export function normalizePublishTargets(rawTargets, { videoFormat = 'short', dur
 export function publicJob(job) {
   const avatar = job.avatar && typeof job.avatar === 'object' ? job.avatar : null
   const bgm = job.backgroundMusic && typeof job.backgroundMusic === 'object' ? job.backgroundMusic : null
+  const brandingPhotoRel = job.brandingPhoto && typeof job.brandingPhoto === 'object' ? job.brandingPhoto : null
   const primaryThumbnail = job.primaryThumbnail && typeof job.primaryThumbnail === 'object' ? job.primaryThumbnail : null
   const approved = job.approved === true && Boolean(job.outputKey) && job.approvedOutputKey === job.outputKey
   const generationBusy = ['rendering', 'uploading'].includes(job.status)
@@ -630,6 +641,20 @@ export function publicJob(job) {
     videoMode: job.videoMode,
     burnSubtitles: job.burnSubtitles !== false,
     showContactBranding: job.showContactBranding === true,
+    brandingCtaEnabled: job.brandingCtaEnabled === true,
+    brandingSpokenCtaEnabled: job.brandingSpokenCtaEnabled === true,
+    brandingOnScreenCtaEnabled: job.brandingOnScreenCtaEnabled === true,
+    brandingOutroEnabled: job.brandingOutroEnabled === true,
+    brandingOutroDurationSec: clampOutroDurationSeconds(job.brandingOutroDurationSec, 4),
+    brandingCtaText: String(job.brandingCtaText || DEFAULT_BRANDING_CTA_TEXT),
+    brandingSpokenCtaText: String(job.brandingSpokenCtaText || DEFAULT_SPOKEN_CTA_TEXT),
+    brandingCtaAppended: job.brandingCtaAppended === true,
+    brandingPhotoId: String(brandingPhotoRel?.id || job.brandingPhoto || ''),
+    brandingPhotoUrl: brandingPhotoRel
+      ? (brandingPhotoRel._objectKey && brandingPhotoRel.filename
+        ? `https://media.aheadterra.com/aheadterra/media/public/${brandingPhotoRel._objectKey}/${brandingPhotoRel.filename}`
+        : String(brandingPhotoRel.url || ''))
+      : '',
     publishTargets: Array.isArray(job.publishTargets) ? job.publishTargets : [],
     otherPlatformLabel: String(job.otherPlatformLabel || ''),
     backgroundMusicId: String(bgm?.id || job.backgroundMusic || ''),
@@ -1121,6 +1146,13 @@ export async function claimJobTransition(payload, job, filter, data) {
   return withNormalizedJobId(updated)
 }
 
+function publicMediaAssetUrl(asset) {
+  if (!asset || typeof asset !== 'object') return ''
+  const safeFilename = String(asset.filename || '').trim()
+  if (!asset._objectKey || !safeFilename) return String(asset.url || '')
+  return `https://media.aheadterra.com/aheadterra/media/public/${asset._objectKey}/${safeFilename}`
+}
+
 function publicVlogSettings(settings) {
   const avatar = settings?.personalAvatar && typeof settings.personalAvatar === 'object'
     ? settings.personalAvatar
@@ -1130,6 +1162,10 @@ function publicVlogSettings(settings) {
     if (!avatar?._objectKey || !safeFilename) return String(avatar?.url || '')
     return `https://media.aheadterra.com/aheadterra/media/public/${avatar._objectKey}/${safeFilename}`
   }
+  // Never fall back to personalAvatar for brandingPhoto.
+  const rawCta = settings?.brandingCta && typeof settings.brandingCta === 'object' ? settings.brandingCta : {}
+  const bPhoto = rawCta.brandingPhoto && typeof rawCta.brandingPhoto === 'object' ? rawCta.brandingPhoto : null
+  const normalizedCta = normalizeBrandingCtaSettings(rawCta)
   return {
     personalAvatar: avatar ? {
       id: String(avatar.id),
@@ -1139,6 +1175,25 @@ function publicVlogSettings(settings) {
       altText: String(avatar.altText || 'My Personal Avatar'),
       mimeType: String(avatar.mimeType || ''),
     } : null,
+    brandingCta: {
+      enabled: normalizedCta.enabled,
+      includeSpokenCta: normalizedCta.includeSpokenCta,
+      includeOnScreenCta: normalizedCta.includeOnScreenCta,
+      includeBrandedOutro: normalizedCta.includeBrandedOutro,
+      outroDurationSeconds: normalizedCta.outroDurationSeconds,
+      defaultCtaText: normalizedCta.defaultCtaText,
+      spokenCtaText: normalizedCta.spokenCtaText,
+      brandingPhoto: bPhoto ? {
+        id: String(bPhoto.id),
+        url: publicMediaAssetUrl(bPhoto),
+        thumbnailUrl: bPhoto._objectKey && bPhoto.sizes?.thumbnail?.filename
+          ? `https://media.aheadterra.com/aheadterra/media/public/${bPhoto._objectKey}/${bPhoto.sizes.thumbnail.filename}`
+          : publicMediaAssetUrl(bPhoto),
+        filename: String(bPhoto.filename || ''),
+        altText: String(bPhoto.altText || 'Personal Branding Photo'),
+        mimeType: String(bPhoto.mimeType || ''),
+      } : null,
+    },
   }
 }
 
@@ -2473,6 +2528,57 @@ async function saveVlogPersonalAvatar(payload, user, avatarId) {
     : payload.create({ collection: 'ai-vlog-settings', data, depth: 1, overrideAccess: true })
 }
 
+async function saveVlogBrandingCta(payload, user, input = {}) {
+  let brandingPhoto = null
+  const rawPhotoId = String(input?.brandingPhotoId ?? '').trim()
+  if (rawPhotoId) {
+    if (!/^[a-f0-9]{24}$/i.test(rawPhotoId)) {
+      throw Object.assign(new Error('Invalid branding photo ID.'), { code: 'invalid_branding_photo', status: 400 })
+    }
+    const photo = await payload.findByID({
+      collection: 'public-media',
+      id: rawPhotoId,
+      depth: 0,
+      overrideAccess: true,
+    }).catch(() => null)
+    const mimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+    if (!photo || String(photo.uploadedById || '') !== String(user.id) || !mimeTypes.has(photo.mimeType)) {
+      throw Object.assign(new Error('Upload a JPG, PNG, or WebP branding photo owned by your account.'), { code: 'invalid_branding_photo', status: 400 })
+    }
+    brandingPhoto = photo.id
+  }
+  const existing = await loadVlogSettings(payload, user)
+  const prevCta = existing?.brandingCta && typeof existing.brandingCta === 'object' ? existing.brandingCta : {}
+  const preservePhoto = input?.brandingPhotoId === undefined
+  const nextBrandingCta = {
+    enabled: input?.enabled !== undefined ? Boolean(input.enabled) : (prevCta.enabled !== false),
+    includeSpokenCta: input?.includeSpokenCta !== undefined ? Boolean(input.includeSpokenCta) : (prevCta.includeSpokenCta !== false),
+    includeOnScreenCta: input?.includeOnScreenCta !== undefined ? Boolean(input.includeOnScreenCta) : (prevCta.includeOnScreenCta !== false),
+    includeBrandedOutro: input?.includeBrandedOutro !== undefined ? Boolean(input.includeBrandedOutro) : (prevCta.includeBrandedOutro !== false),
+    outroDurationSeconds: clampOutroDurationSeconds(
+      input?.outroDurationSeconds !== undefined ? input.outroDurationSeconds : prevCta.outroDurationSeconds,
+      4,
+    ),
+    defaultCtaText: String(
+      input?.defaultCtaText !== undefined ? input.defaultCtaText : (prevCta.defaultCtaText || DEFAULT_BRANDING_CTA_TEXT),
+    ).trim().slice(0, 600) || DEFAULT_BRANDING_CTA_TEXT,
+    spokenCtaText: String(
+      input?.spokenCtaText !== undefined ? input.spokenCtaText : (prevCta.spokenCtaText || DEFAULT_SPOKEN_CTA_TEXT),
+    ).trim().slice(0, 500) || DEFAULT_SPOKEN_CTA_TEXT,
+    brandingPhoto: preservePhoto
+      ? (prevCta.brandingPhoto?.id || prevCta.brandingPhoto || null)
+      : brandingPhoto,
+  }
+  const data = {
+    ownerId: String(user.id),
+    ownerEmail: String(user.email),
+    brandingCta: nextBrandingCta,
+  }
+  return existing
+    ? payload.update({ collection: 'ai-vlog-settings', id: existing.id, data, depth: 1, overrideAccess: true })
+    : payload.create({ collection: 'ai-vlog-settings', data, depth: 1, overrideAccess: true })
+}
+
 export function isPrivateR2Url(rawUrl) {
   try {
     const parsed = new URL(String(rawUrl || '').trim())
@@ -3643,6 +3749,18 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
       const settings = await saveVlogPersonalAvatar(payload, user, avatarId)
       return Response.json({ ok: true, settings: publicVlogSettings(settings) })
     }
+    if (body?.action === 'save-branding-cta') {
+      try {
+        const settings = await saveVlogBrandingCta(payload, user, body)
+        return Response.json({ ok: true, settings: publicVlogSettings(settings) })
+      } catch (err) {
+        return Response.json({
+          ok: false,
+          reason: err?.code || 'invalid_branding_cta',
+          message: err?.message || 'Could not save Personal Branding & CTA settings.',
+        }, { status: Number(err?.status) || 400 })
+      }
+    }
 
     if (body?.action === 'get-seo-metadata') {
       const targetPostId = String(body?.postId || '').trim()
@@ -3947,6 +4065,24 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           ...(clientRequestId ? { clientRequestId } : {}),
           visualTimelineWorkflowVersion: 2,
           status: 'draft',
+          ...await (async () => {
+            const ownerSettings = await loadVlogSettings(payload, user).catch(() => null)
+            const cta = normalizeBrandingCtaSettings(ownerSettings?.brandingCta || {})
+            return {
+              brandingCtaEnabled: body?.brandingCtaEnabled !== undefined ? Boolean(body.brandingCtaEnabled) : cta.enabled,
+              brandingSpokenCtaEnabled: body?.brandingSpokenCtaEnabled !== undefined ? Boolean(body.brandingSpokenCtaEnabled) : cta.includeSpokenCta,
+              brandingOnScreenCtaEnabled: body?.brandingOnScreenCtaEnabled !== undefined ? Boolean(body.brandingOnScreenCtaEnabled) : cta.includeOnScreenCta,
+              brandingOutroEnabled: body?.brandingOutroEnabled !== undefined ? Boolean(body.brandingOutroEnabled) : cta.includeBrandedOutro,
+              brandingOutroDurationSec: clampOutroDurationSeconds(
+                body?.brandingOutroDurationSec !== undefined ? body.brandingOutroDurationSec : cta.outroDurationSeconds,
+                4,
+              ),
+              brandingCtaText: String(body?.brandingCtaText ?? cta.defaultCtaText).trim().slice(0, 600) || DEFAULT_BRANDING_CTA_TEXT,
+              brandingSpokenCtaText: String(body?.brandingSpokenCtaText ?? cta.spokenCtaText).trim().slice(0, 500) || DEFAULT_SPOKEN_CTA_TEXT,
+              brandingCtaAppended: false,
+              ...(cta.brandingPhotoId ? { brandingPhoto: cta.brandingPhotoId } : {}),
+            }
+          })(),
         },
       })
       return Response.json({ ok: true, job: publicJob(job) }, { status: 201 })
@@ -3959,6 +4095,43 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
     }
     let job = await payload.findByID({ collection: 'ai-video-jobs', id: jobId, depth: 1, overrideAccess: true })
     if (!job) return Response.json({ ok: false, reason: 'job_not_found' }, { status: 404 })
+
+    if (body.action === 'update-branding-cta') {
+      assertGenerationActionAvailable(job, 'updating branding and CTA settings')
+      let nextPhotoId = undefined
+      if (body?.brandingPhotoId !== undefined) {
+        const cleanId = String(body.brandingPhotoId || '').trim()
+        if (!cleanId) {
+          nextPhotoId = null
+        } else if (!/^[a-f0-9]{24}$/i.test(cleanId)) {
+          return Response.json({ ok: false, reason: 'invalid_branding_photo', message: 'Invalid branding photo ID.' }, { status: 400 })
+        } else {
+          const photo = await payload.findByID({ collection: 'public-media', id: cleanId, depth: 0, overrideAccess: true }).catch(() => null)
+          const mimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+          if (!photo || String(photo.uploadedById || '') !== String(user.id) || !mimeTypes.has(photo.mimeType)) {
+            return Response.json({ ok: false, reason: 'invalid_branding_photo', message: 'Upload a JPG, PNG, or WebP branding photo owned by your account.' }, { status: 400 })
+          }
+          nextPhotoId = photo.id
+        }
+      }
+      job = await payload.update({
+        collection: 'ai-video-jobs',
+        id: job.id,
+        depth: 1,
+        overrideAccess: true,
+        data: {
+          ...(body?.brandingCtaEnabled !== undefined ? { brandingCtaEnabled: Boolean(body.brandingCtaEnabled) } : {}),
+          ...(body?.brandingSpokenCtaEnabled !== undefined ? { brandingSpokenCtaEnabled: Boolean(body.brandingSpokenCtaEnabled) } : {}),
+          ...(body?.brandingOnScreenCtaEnabled !== undefined ? { brandingOnScreenCtaEnabled: Boolean(body.brandingOnScreenCtaEnabled) } : {}),
+          ...(body?.brandingOutroEnabled !== undefined ? { brandingOutroEnabled: Boolean(body.brandingOutroEnabled) } : {}),
+          ...(body?.brandingOutroDurationSec !== undefined ? { brandingOutroDurationSec: clampOutroDurationSeconds(body.brandingOutroDurationSec, 4) } : {}),
+          ...(body?.brandingCtaText !== undefined ? { brandingCtaText: String(body.brandingCtaText || '').trim().slice(0, 600) || DEFAULT_BRANDING_CTA_TEXT } : {}),
+          ...(body?.brandingSpokenCtaText !== undefined ? { brandingSpokenCtaText: String(body.brandingSpokenCtaText || '').trim().slice(0, 500) || DEFAULT_SPOKEN_CTA_TEXT } : {}),
+          ...(nextPhotoId !== undefined ? { brandingPhoto: nextPhotoId } : {}),
+        },
+      })
+      return Response.json({ ok: true, job: publicJob(job) })
+    }
 
     if (body.action === 'create-replacement-job') {
       const postId = normalizeRelationshipId(job.post)
@@ -4175,6 +4348,23 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             existingPrompt: '',
           }),
         }))
+        const shouldAttachShortSpoken = job.brandingCtaEnabled === true && job.brandingSpokenCtaEnabled === true
+        let shortCtaAppended = false
+        if (shouldAttachShortSpoken && scenes.length > 0) {
+          const lastIdx = scenes.length - 1
+          const shortCtaRes = appendSpokenCtaOnce(scenes[lastIdx].narration, {
+            spokenCtaText: job.brandingSpokenCtaText || DEFAULT_SPOKEN_CTA_TEXT,
+            publishTargets: job.publishTargets || [],
+            alreadyAppended: job.brandingCtaAppended === true || scenes.some((s) => String(s.narration || '').includes('9336254564')),
+          })
+          if (shortCtaRes.appended) {
+            scenes[lastIdx] = { ...scenes[lastIdx], narration: shortCtaRes.text }
+            shortCtaAppended = true
+          }
+        }
+        const shortScriptFinal = shortCtaAppended
+          ? scenes.map((s) => s.narration).join('\n\n')
+          : rewritten.output.script
         const baseTitle = rewritten.output.title
           || (parsed.paragraphs[0].overlayText
             ? `${parsed.paragraphs[0].overlayText} — Short video`
@@ -4188,7 +4378,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             title: String(baseTitle).slice(0, 180),
             ...(rewritten.output.description ? { description: rewritten.output.description } : {}),
             durationSeconds: parsed.totalDurationSeconds,
-            script: rewritten.output.script,
+            script: shortScriptFinal,
+            ...(shortCtaAppended ? { brandingCtaAppended: true } : {}),
             scenes,
             status: 'script-ready',
             approved: false,
@@ -4250,7 +4441,16 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           languageKind: String(body?.languageKind || job.languageKind || 'hindi').trim(),
         }, { env })
         const spec = videoSpec(job.videoFormat, job.durationSeconds)
-        const scenes = splitVideoScenes(generated.output.script, spec, generated.output.scenes.map((scene) => scene.heading), { videoMode: job.videoMode })
+        const shouldAttachSpoken = job.brandingCtaEnabled === true && job.brandingSpokenCtaEnabled === true
+        const spokenResult = shouldAttachSpoken
+          ? appendSpokenCtaOnce(generated.output.script, {
+            spokenCtaText: job.brandingSpokenCtaText || DEFAULT_SPOKEN_CTA_TEXT,
+            publishTargets: job.publishTargets || [],
+            alreadyAppended: job.brandingCtaAppended === true,
+          })
+          : { text: generated.output.script, appended: false }
+        const finalScriptText = spokenResult.text
+        const scenes = splitVideoScenes(finalScriptText, spec, generated.output.scenes.map((scene) => scene.heading), { videoMode: job.videoMode })
         job = await payload.update({
           collection: 'ai-video-jobs',
           id: job.id,
@@ -4260,7 +4460,8 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
             description: generated.output.description,
             tags: generated.output.tags.map((tag) => ({ tag })),
             thumbnailPrompt: generated.output.thumbnailPrompt,
-            script: generated.output.script,
+            script: finalScriptText,
+            ...(spokenResult.appended ? { brandingCtaAppended: true } : {}),
             scenes: scenes.map((scene, index) => ({
               ...scene,
               heading: generated.output.scenes[index]?.heading || scene.heading,
@@ -7194,6 +7395,41 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           includeBadge: job.showContactBranding === true,
           includeFooter: true,
         })
+        let finalOutroDurationSec = 0
+        if (job.brandingCtaEnabled === true && (job.brandingOnScreenCtaEnabled === true || job.brandingOutroEnabled === true)) {
+          let brandingPhotoBuffer = null
+          const bPhotoId = normalizeRelationshipId(job.brandingPhoto)
+          if (bPhotoId) {
+            const bPhotoDoc = typeof job.brandingPhoto === 'object'
+              ? job.brandingPhoto
+              : await payload.findByID({ collection: 'public-media', id: bPhotoId, depth: 0, overrideAccess: true }).catch(() => null)
+            if (bPhotoDoc?.url) {
+              try {
+                const photoPath = path.join(directory, 'branding-photo.bin')
+                await downloadAvatarMedia(bPhotoDoc, photoPath, env, syncServices)
+                brandingPhotoBuffer = await readFile(photoPath)
+              } catch {
+                brandingPhotoBuffer = null
+              }
+            }
+          }
+          const runOutro = syncServices.appendBrandedOutroAndCta || appendBrandedOutroAndCta
+          const mainDur = await (syncServices.probeMediaDuration || probeMediaDuration)(output).catch(() => Number(job.combinedAudioDurationSec || job.durationSeconds || 0))
+          const outroResult = await runOutro({
+            inputPath: output,
+            outputPath: output,
+            spec,
+            mainDurationSec: Number(mainDur || 0),
+            onScreenCtaEnabled: job.brandingOnScreenCtaEnabled === true,
+            outroEnabled: job.brandingOutroEnabled === true,
+            outroDurationSec: clampOutroDurationSeconds(job.brandingOutroDurationSec, 4),
+            ctaText: String(job.brandingCtaText || DEFAULT_BRANDING_CTA_TEXT),
+            publishTargets: Array.isArray(job.publishTargets) ? job.publishTargets : [],
+            photoBuffer: brandingPhotoBuffer,
+          })
+          finalOutroDurationSec = Number(outroResult?.outroDurationSec || 0)
+        }
+        const finalProbedDur = await (syncServices.probeMediaDuration || probeMediaDuration)(output).catch(() => 0)
         const uploadedVideo = await runUploadArtifact(output, 'video/mp4')
         const uploadedSubtitle = existingSubtitleKey
           ? { key: existingSubtitleKey }
@@ -7201,7 +7437,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         const thumbnail = path.join(directory, 'thumbnail.jpg')
         await runCreateThumbnail(output, thumbnail)
         const uploadedThumbnail = await runUploadArtifact(thumbnail, 'image/jpeg')
-        return { uploadedVideo, uploadedSubtitle, uploadedThumbnail }
+        return { uploadedVideo, uploadedSubtitle, uploadedThumbnail, finalProbedDur, finalOutroDurationSec }
       })
       } catch (err) {
         const stderrTail = String(err?.stderr || '').trim().slice(-1500)
@@ -7229,6 +7465,18 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           job: publicJob(job),
         }, { status: Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 502 })
       }
+      const actualOutputDurationSec = finalized.finalProbedDur > 0
+        ? Number(finalized.finalProbedDur.toFixed(2))
+        : Number(job.outputDurationSec || 0)
+      const durationCheck = checkOutroDurationImpact({
+        mainDurationSec: actualOutputDurationSec,
+        outroDurationSec: 0,
+        outroEnabled: false,
+        publishTargets: Array.isArray(job.publishTargets) ? job.publishTargets : [],
+      })
+      const durationOverrunWarnings = durationCheck.exceedingTargets.map(
+        (item) => `${item.target}: final duration ${item.totalDurationSec}s exceeds ${item.limitSeconds}s limit by ${item.overBySeconds}s.`,
+      )
       job = await payload.update({
         collection: 'ai-video-jobs',
         id: job.id,
@@ -7236,6 +7484,7 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
         data: {
           outputKey: finalized.uploadedVideo.key,
           outputUrl: finalized.uploadedVideo.url,
+          ...(actualOutputDurationSec > 0 ? { outputDurationSec: actualOutputDurationSec } : {}),
           subtitleKey: finalized.uploadedSubtitle.key,
           thumbnailKey: finalized.uploadedThumbnail.key,
           thumbnailUrl: finalized.uploadedThumbnail.url,
@@ -7247,7 +7496,12 @@ export async function handleAiVideoRequest(request, { getPayload, env = process.
           lastError: '',
         },
       })
-      return Response.json({ ok: true, job: publicJob(job) })
+      return Response.json({
+        ok: true,
+        job: publicJob(job),
+        outputDurationSec: actualOutputDurationSec,
+        durationOverrunWarnings,
+      })
       }
       const isLongVideo = job.videoFormat === 'long' || Number(job.durationSeconds || 0) > 180
       const longVideoWarning = isLongVideo
